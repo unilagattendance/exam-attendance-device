@@ -367,6 +367,9 @@ class AS608:
         for offset in range(0, n, size):
             last = offset + size >= n
             self._write_packet(PID_END if last else PID_DATA, data[offset:offset + size])
+            if hasattr(self.uart, "flush"):
+                self.uart.flush()  # wait until the packet has left the Pico
+            _sleep_ms(5)  # short gap between packets for slower sensor clones
         _sleep_ms(50)  # give the sensor time to digest before the next command
         return OK
 

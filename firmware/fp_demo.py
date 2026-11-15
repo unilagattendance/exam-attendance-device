@@ -86,14 +86,33 @@ def export():
         print(as608.message(code))
         return
     data = fp.get_template(1)
-    print("Template ({} bytes), base64:".format(len(data)))
-    print(ubinascii.b2a_base64(data).decode().strip())
+    text = ubinascii.b2a_base64(data).decode().strip()
+    name = "tpl_{}.b64".format(slot)
+    with open(name, "w") as f:
+        f.write(text)
+    print("Template ({} bytes) saved on the Pico as {}. Base64:".format(len(data), name))
+    print(text)
 
 
 def import_():
-    text = input("Paste base64 template: ").strip()
+    text = input("Paste base64, or a file name like tpl_0.b64: ").strip()
+    if text.endswith(".b64"):
+        try:
+            with open(text) as f:
+                text = f.read().strip()
+        except OSError:
+            print("No file called", text)
+            return
+    try:
+        data = ubinascii.a2b_base64(text)
+    except Exception:
+        print("That is not valid base64 (the paste was probably cut short or altered).")
+        return
+    if len(data) != 512:
+        print("Template is {} bytes, expected 512: the paste was damaged. "
+              "Try the file name instead.".format(len(data)))
+        return
     slot = int(input("Store into slot: "))
-    data = ubinascii.a2b_base64(text)
     code = fp.load_template_to_slot(data, slot)
     print("Stored" if code == 0 else as608.message(code))
 
