@@ -76,9 +76,10 @@ class Board:
         return self.touch.value() == (1 if config.FP_TOUCH_ACTIVE_HIGH else 0)
 
     # ---- display -------------------------------------------------------
-    def show(self, *lines, invert_first=False):
+    def show(self, *lines, invert_first=False, echo=True):
         """Show up to 8 lines (16 chars each). Also prints to the console."""
-        print(" | ".join(str(l) for l in lines))
+        if echo:
+            print(" | ".join(str(l) for l in lines if l != ""))
         if not self.oled:
             return
         o = self.oled

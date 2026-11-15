@@ -1,6 +1,7 @@
-# Fingerprint Attendance Device — Steps 1 & 2
+# Fingerprint Attendance Device
 
-Hardware check + AS608 driver for a Raspberry Pi Pico WH.
+Exam and lecture attendance on a Raspberry Pi Pico WH with an AS608
+fingerprint sensor, 0.96" OLED, LEDs, buzzer and 5-way switch.
 
 ```
 firmware/            copy ALL of these onto the Pico
@@ -10,8 +11,14 @@ firmware/            copy ALL of these onto the Pico
   board.py           sets up all hardware + LED/beep/OLED/button helpers
   hwtest.py          step 1: wiring check, part by part
   fp_demo.py         step 2: enroll / identify / export / import from the shell
+  enroll_local.py    step 3: set up a session and register students (Thonny)
+  attendance.py      step 3: attendance mode (sign in / sign out)
+  session.py         attendance rules + power-cut-safe log
+  clock.py, names.py time helpers; "ADEYEMI T.O." name formatting
+  wifi_config_example.py  copy to wifi_config.py for internet time (optional)
 tests/
-  test_as608_sim.py  runs on your PC against a simulated sensor (no hardware)
+  test_as608_sim.py  driver test against a simulated sensor (no hardware)
+  test_session.py    attendance rules, clock and name tests
 ```
 
 ## Wiring
@@ -22,7 +29,7 @@ tests/
 | | GND (often black) | GND (38) |
 | | TX | GP5 (7) |
 | | RX | GP4 (6) |
-| | TOUCH / WAK (6-wire only) | GP6 (9) — optional |
+| | TOUCH / WAK (6-wire only) | GP6 (9) — optional; then set `FP_TOUCH_PIN = 6` |
 | | 3.3VT / touch VCC (6-wire only) | 3V3(OUT) (36) |
 | OLED | VCC / GND | 3V3(OUT) / GND |
 | | SDA | GP8 (11) |
@@ -69,10 +76,66 @@ Run `fp_demo.py`. From the menu:
    **Import** the text into another slot and **Identify** again. If it still
    matches, template transfer works — this is what the cloud sync will use.
 
-## PC test (no hardware)
+## Step 3: attendance mode
+
+Upload **all** files in `firmware/` again (several are new or changed).
+**Note:** uploading `config.py` replaces your copy, so redo any edits you made
+(baud rate, OLED address, buzzer type). Change `ADMIN_PIN` from `1234`.
+
+**1. Register test students — run `enroll_local.py`:**
+
+- `1` Session details: course, title, exam or lecture, venue, date, start time, duration.
+- `2` Set start time to NOW: quickest way to test (sign-in opens immediately).
+- `3` Add student: surname, other names, matric number, then enroll 1 or 2 fingers.
+- `7` Remove unassigned fingerprints: clears leftovers from `fp_demo.py`.
+
+Everything is saved in `session.json` on the Pico. (The phone app will
+replace this step later and produce the same file.)
+
+**2. Take attendance — run `attendance.py`:**
+
+| Scan | Result | Signal |
+|---|---|---|
+| First scan | `SIGNED IN 08:57` + name, matric, count | green + 1 beep |
+| Scan again ≥ 30 min later (exam) | `SIGNED OUT 11:02`, duration | green + 1 beep |
+| Scan again within 30 min | `TOO EARLY TO SIGN OUT`, wait time | red + 2 beeps |
+| Same student within 10 s | shows current status again | none |
+| More than 30 min after start | `SIGN-IN CLOSED` | red + long beep |
+| More than 60 min before start | `NOT OPEN YET` | red + 2 beeps |
+| Enrolled, but not on this session's list | `NOT REGISTERED` | red + long beep |
+| Unknown finger | `NOT RECOGNISED` | red + long beep |
+
+Lecture sessions are sign-in only (`ALREADY PRESENT` on a second scan).
+All times are in `config.py` (`MIN_SIGNOUT_MINUTES`, `SIGNIN_CUTOFF_MINUTES`,
+`EARLY_SIGNIN_MINUTES`). For a quick test set `MIN_SIGNOUT_MINUTES = 1`.
+
+**Invigilator controls** — type in the Thonny Shell while it runs:
+`status`, `present`, `absent`, `late` (toggle late sign-in), `early` (let the
+next student sign out early), `end`, `log`, `quit`.
+Or press **centre** on the 5-way switch, enter the PIN (up/down change a
+digit, right = next digit, centre = OK) for the same options on the OLED.
+
+**The log:** every sign-in/out is written immediately to
+`att_<session>.jsonl` on the Pico, so a power cut loses nothing; restart and
+everyone's status is restored. This file is what will be uploaded to the cloud.
+
+**The clock:** Thonny sets the Pico's clock when it connects (check *Tools →
+Options → Interpreter*: "Synchronize device's real time clock" and "Use local
+time" are ticked). On a power bank there is no Thonny, so copy
+`wifi_config_example.py` to `wifi_config.py`, add your phone hotspot, and the
+device gets the time from the internet at start-up.
+
+**Start automatically on power-up:** save a file named `main.py` on the Pico
+containing `import attendance`. (Press Stop in Thonny to regain control.)
+
+## PC tests (no hardware)
 
 ```bash
 python3 tests/test_as608_sim.py
+```
+
+```bash
+python3 tests/test_session.py
 ```
 
 ## Driver quick reference

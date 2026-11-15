@@ -9,7 +9,7 @@ FP_RX_PIN = 5          # Pico GP5 (UART1 RX)  <- sensor TX
 FP_BAUD = 57600        # AS608 factory default
 FP_PASSWORD = 0x00000000
 FP_ADDRESS = 0xFFFFFFFF
-FP_TOUCH_PIN = 6       # sensor TOUCH/WAK output; set to None if not wired
+FP_TOUCH_PIN = None    # GPIO of the sensor TOUCH/WAK wire (e.g. 6), or None if not wired
 FP_TOUCH_ACTIVE_HIGH = True
 
 # ---- 0.96" SSD1306 OLED (I2C) ---------------------------------------------
@@ -37,3 +37,17 @@ BUTTONS = {
     "right": 13,
     "center": 17,
 }
+
+# ---- Attendance rules -----------------------------------------------------
+MIN_SIGNOUT_MINUTES = 30     # students cannot sign out sooner than this
+SIGNIN_CUTOFF_MINUTES = 30   # sign-in closes this long after the start time
+EARLY_SIGNIN_MINUTES = 60    # sign-in opens this long before the start time
+REPEAT_SCAN_SECONDS = 10     # a second scan this soon just re-shows the status
+MIN_MATCH_SCORE = 0          # extra score threshold on top of the sensor's own
+                             # (0 = trust the sensor's security level)
+RESULT_SCREEN_MS = 3000      # how long a result stays on the OLED
+SCAN_POLL_MS = 150           # how often to check for a finger
+ADMIN_PIN = "1234"           # invigilator menu PIN (change this!)
+
+# ---- Clock ----------------------------------------------------------------
+UTC_OFFSET_HOURS = 1         # Nigeria (WAT); used when the time comes from the internet
