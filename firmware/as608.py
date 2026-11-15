@@ -143,6 +143,7 @@ class AS608:
         self._addr = struct.pack(">I", address)
         self.password = password
         self.timeout_ms = timeout_ms
+        self.packet_gap_ms = 10  # pause between template data packets
         # Filled in by begin()/read_parameters():
         self.packet_size = 128
         self.capacity = 0
@@ -367,9 +368,13 @@ class AS608:
         for offset in range(0, n, size):
             last = offset + size >= n
             self._write_packet(PID_END if last else PID_DATA, data[offset:offset + size])
+            # The sensor drops data if packets arrive back to back (confirmed on
+            # a real AS608), so wait until each packet has been sent, then pause.
             if hasattr(self.uart, "flush"):
-                self.uart.flush()  # wait until the packet has left the Pico
-            _sleep_ms(5)  # short gap between packets for slower sensor clones
+                self.uart.flush()
+                _sleep_ms(self.packet_gap_ms)
+            else:  # older MicroPython: allow for the transmit time (~25 ms) too
+                _sleep_ms(30 + self.packet_gap_ms)
         _sleep_ms(50)  # give the sensor time to digest before the next command
         return OK
 
