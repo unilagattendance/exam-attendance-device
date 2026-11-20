@@ -31,9 +31,9 @@ tests/
 | | RX | GP4 (6) |
 | | TOUCH / WAK (6-wire only) | GP6 (9) — optional; then set `FP_TOUCH_PIN = 6` |
 | | 3.3VT / touch VCC (6-wire only) | 3V3(OUT) (36) |
-| OLED | VCC / GND | 3V3(OUT) / GND |
-| | SDA | GP8 (11) |
-| | SCL | GP9 (12) |
+| OLED | VDD / GND | 3V3(OUT) (36) / GND (38) |
+| | SDA | GP0 (1) |
+| | SCK / SCL | GP1 (2) |
 | Green LED | anode via 330 Ω | GP14 (19); cathode → GND |
 | Red LED | anode via 330 Ω | GP15 (20); cathode → GND |
 | Buzzer | via NPN (base 1 kΩ → GP16 (21)) | buzzer + → 3V3/VBUS, − → collector, emitter → GND |

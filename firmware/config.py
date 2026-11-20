@@ -14,8 +14,8 @@ FP_TOUCH_ACTIVE_HIGH = True
 
 # ---- 0.96" SSD1306 OLED (I2C) ---------------------------------------------
 I2C_ID = 0
-I2C_SDA_PIN = 8        # GP8
-I2C_SCL_PIN = 9        # GP9
+I2C_SDA_PIN = 0        # GP0 (physical pin 1)
+I2C_SCL_PIN = 1        # GP1 (physical pin 2)
 I2C_FREQ = 400_000
 OLED_ADDR = 0x3C       # some modules use 0x3D
 OLED_WIDTH = 128
