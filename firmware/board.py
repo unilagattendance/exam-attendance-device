@@ -38,7 +38,8 @@ class Board:
 
         # OLED
         self.i2c = I2C(config.I2C_ID, sda=Pin(config.I2C_SDA_PIN),
-                       scl=Pin(config.I2C_SCL_PIN), freq=config.I2C_FREQ)
+                       scl=Pin(config.I2C_SCL_PIN), freq=config.I2C_FREQ,
+                       timeout=200_000)
         self.oled = None
         try:
             from ssd1306 import SSD1306_I2C

@@ -59,4 +59,8 @@ class SSD1306_I2C(framebuf.FrameBuffer):
     def show(self):
         for cmd in (0x21, 0, self.width - 1, 0x22, 0, self.pages - 1):
             self.write_cmd(cmd)
-        self.i2c.writevto(self.addr, (b"\x40", self.buffer))
+        # Send in 128-byte pieces: one 1 KB transfer takes ~90 ms at 100 kHz,
+        # longer than the Pico's default 50 ms I2C timeout (ETIMEDOUT).
+        mv = memoryview(self.buffer)
+        for i in range(0, len(self.buffer), 128):
+            self.i2c.writevto(self.addr, (b"\x40", mv[i:i + 128]))
