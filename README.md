@@ -1,5 +1,12 @@
 # Fingerprint Attendance Device
 
+| Part | Folder | Where it runs |
+|---|---|---|
+| Device firmware (MicroPython) | `firmware/` | Raspberry Pi Pico WH |
+| Database, security, device API | `supabase/` | Supabase project |
+| Staff web app | `webapp/` | https://exam-attendance-device.vercel.app |
+
+
 Exam and lecture attendance on a Raspberry Pi Pico WH with an AS608
 fingerprint sensor, 0.96" OLED, LEDs, buzzer and 5-way switch.
 
