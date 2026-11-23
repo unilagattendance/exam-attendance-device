@@ -213,8 +213,10 @@ function viewLogin() {
       if (error) throw error;
     });
   } },
-    h("h1", {}, "Exam Attendance"),
-    h("p", { class: "muted" }, "Staff sign in"),
+    h("div", { class: "login-head" },
+      h("img", { src: "logo.png", alt: "University of Lagos logo" }),
+      h("h1", {}, "UNILAG Attendance System"),
+      h("p", { class: "muted" }, "Exam and lecture attendance · Staff sign in")),
     h("label", {}, "Email"), h("input", { name: "email", type: "email", required: true, autocomplete: "username" }),
     h("label", {}, "Password"), h("input", { name: "password", type: "password", required: true, autocomplete: "current-password" }),
     h("div", { class: "actions" }, h("button", { type: "submit" }, "Sign in")),
@@ -245,7 +247,7 @@ function viewSetPassword() {
       route();
     });
   } },
-    h("h1", {}, "Choose a new password"),
+    h("div", { class: "login-head" }, h("img", { src: "logo.png", alt: "" }), h("h1", {}, "Choose a new password")),
     h("label", {}, "New password"), h("input", { name: "password", type: "password", required: true, autocomplete: "new-password" }),
     h("label", {}, "Repeat it"), h("input", { name: "confirm", type: "password", required: true, autocomplete: "new-password" }),
     h("div", { class: "actions" }, h("button", { type: "submit" }, "Save password")),
@@ -256,6 +258,7 @@ function viewSetPassword() {
 function viewPending() {
   document.getElementById("topbar").hidden = true;
   show(h("div", { class: "card narrow center" },
+    h("img", { src: "logo.png", alt: "", style: "width:88px;height:88px" }),
     h("h1", {}, "Waiting for approval"),
     h("p", {}, `You are signed in as ${state.session.user.email}.`),
     h("p", { class: "muted" }, "An admin needs to approve your account before you can see student data. Ask them to open Admin → Staff."),

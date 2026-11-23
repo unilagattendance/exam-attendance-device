@@ -17,6 +17,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
 a { color: var(--blue); }
 h1 { font-size: 1.35rem; margin: 0.2rem 0 1rem; }
@@ -27,7 +28,17 @@ h2 { font-size: 1.05rem; margin: 1.4rem 0 0.6rem; }
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem;
   padding: 0.6rem 1rem; background: var(--blue); color: white;
 }
-#topbar .brand { color: white; font-weight: 700; text-decoration: none; margin-right: auto; }
+#topbar .brand {
+  color: white; font-weight: 700; text-decoration: none; margin-right: auto;
+  display: flex; align-items: center; gap: 0.55rem; font-size: 1.05rem; letter-spacing: 0.01em;
+}
+#topbar .brand img { width: 38px; height: 38px; flex: none; }
+@media (max-width: 380px) { #topbar .brand { font-size: 0.95rem; } }
+
+.login-head { text-align: center; margin-bottom: 0.5rem; }
+.login-head img { width: 110px; height: 110px; display: block; margin: 0 auto 0.6rem; }
+.login-head h1 { margin-bottom: 0.2rem; color: var(--blue); }
+.login-head p { margin-top: 0; }
 #nav { display: flex; flex-wrap: wrap; gap: 0.2rem; }
 #nav a, #nav button {
   color: white; text-decoration: none; padding: 0.35rem 0.6rem; border-radius: 6px;

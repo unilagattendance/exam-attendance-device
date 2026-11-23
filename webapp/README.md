@@ -1,4 +1,4 @@
-# Web app (phone / laptop)
+# UNILAG Attendance System — web app (phone / laptop)
 
 Staff use this to register students, capture fingerprints through a device,
 schedule sessions, watch attendance live and download reports.
@@ -14,6 +14,7 @@ Plain HTML/CSS/JavaScript, no build step:
 | `config.js` | Supabase URL and **publishable** key (safe to be public) |
 | `app.js` | All screens: login, students, capture, courses, sessions, live view, admin |
 | `style.css` | Mobile-first styles |
+| `logo.png`, `favicon.png`, `apple-touch-icon.png`, `icon-192.png` | University of Lagos logo (background removed) and app icons |
 
 Run locally: `python3 -m http.server 8080` in this folder, then open
 http://localhost:8080.
