@@ -1,0 +1,225 @@
+# cloud.py - the device's link to the Supabase database over Wi-Fi.
+#
+# Every call goes to a database function (see supabase/README.md) with the
+# project's publishable key and this device's secret token, which lives in
+# wifi_config.py (never on GitHub). The device works without the cloud; these
+# calls are used before a session (download), after it (upload) and for
+# enrollment requests from the web app.
+
+import json
+import time
+
+import config
+import clock
+
+try:
+    import ubinascii as binascii
+except ImportError:
+    import binascii
+
+try:
+    import requests
+except ImportError:  # older MicroPython
+    import urequests as requests
+
+UPLOAD_BATCH = 20       # log lines per upload request
+TEMPLATE_PAGE = 10      # templates per download request (keeps memory use small)
+
+
+class CloudError(Exception):
+    pass
+
+
+def _load_wifi_config():
+    try:
+        import wifi_config
+    except ImportError:
+        raise CloudError("wifi_config.py is missing - copy wifi_config_example.py and fill it in")
+    token = getattr(wifi_config, "DEVICE_TOKEN", "")
+    if not token or "paste" in token:
+        raise CloudError("DEVICE_TOKEN is not set in wifi_config.py")
+    return getattr(wifi_config, "WIFI_NETWORKS", []), token
+
+
+class Cloud:
+    def __init__(self, log=print):
+        self.log = log
+        self.networks, self.token = _load_wifi_config()
+        self.url = config.SUPABASE_URL.rstrip("/") + "/rest/v1/rpc/"
+        self.headers = {"apikey": config.SUPABASE_KEY, "Content-Type": "application/json"}
+        self.wlan = None
+        self.device_name = None
+        self.last_sync = None   # epoch of the last successful upload
+
+    # ---- Wi-Fi ---------------------------------------------------------
+    def connected(self):
+        return bool(self.wlan and self.wlan.isconnected())
+
+    def connect(self, timeout_s=20):
+        """Join the first reachable network from wifi_config. Returns True/False."""
+        if self.connected():
+            return True
+        import network
+        self.wlan = network.WLAN(network.STA_IF)
+        self.wlan.active(True)
+        for ssid, password in self.networks:
+            self.log("Wi-Fi: connecting to", ssid)
+            self.wlan.connect(ssid, password)
+            for _ in range(timeout_s * 10):
+                if self.wlan.isconnected():
+                    self.log("Wi-Fi: connected, IP", self.wlan.ifconfig()[0])
+                    return True
+                time.sleep_ms(100)
+            self.wlan.disconnect()
+        self.log("Wi-Fi: no network reachable")
+        return False
+
+    # ---- calls -----------------------------------------------------------
+    def rpc(self, fn, **params):
+        body = {"p_token": self.token}
+        for k, v in params.items():
+            body["p_" + k] = v
+        try:
+            r = requests.post(self.url + fn, headers=self.headers, data=json.dumps(body))
+        except Exception as e:
+            raise CloudError("network error: %s" % e)
+        try:
+            status, text = r.status_code, r.text
+        finally:
+            r.close()
+        if status >= 300:
+            try:
+                msg = json.loads(text).get("message", text)
+            except Exception:
+                msg = text
+            raise CloudError("%s failed (%d): %s" % (fn, status, msg))
+        return json.loads(text) if text else None
+
+    def hello(self):
+        """Confirms the token; returns {'name', 'server_time', ...}."""
+        info = self.rpc("device_hello")
+        self.device_name = info.get("name")
+        return info
+
+    def sync_clock(self):
+        """Set the Pico's clock from the server (local time of the department)."""
+        info = self.hello()
+        st = info["server_time"]                      # 'YYYY-MM-DD HH:MM:SS'
+        e = clock.parse(st[:10], st[11:16]) + int(st[17:19])
+        clock.set_rtc(e)
+        return st
+
+    def list_sessions(self):
+        return self.rpc("device_list_sessions") or []
+
+    # ---- session download ---------------------------------------------------
+    def download_session(self, fp, session_id, progress=None, path="session.json"):
+        """Load a session's students and fingerprints onto the device.
+        Empties the sensor library, stores each template in a slot, and writes
+        session.json in the format attendance.py uses. Returns (students, templates)."""
+        data = self.rpc("device_get_session", session_id=session_id)
+        total = int(data.get("templates_total") or 0)
+        if fp.capacity and total > fp.capacity:
+            raise CloudError("session has %d templates; sensor holds %d" % (total, fp.capacity))
+        code = fp.empty_library()
+        if code != 0:
+            raise CloudError("could not empty the sensor library (code %d)" % code)
+
+        slots = {}
+        slot = 0
+        offset = 0
+        while offset < total:
+            page = self.rpc("device_get_templates", session_id=session_id,
+                            offset=offset, limit=TEMPLATE_PAGE) or []
+            if not page:
+                break
+            for t in page:
+                tpl = binascii.a2b_base64(t["template"])
+                if len(tpl) != 512:
+                    self.log("skipping a bad template for", t.get("matric"))
+                    continue
+                code = fp.load_template_to_slot(tpl, slot)
+                if code != 0:
+                    raise CloudError("sensor refused template %d (code %d)" % (slot, code))
+                slots.setdefault(t["matric"], []).append(slot)
+                slot += 1
+            offset += len(page)
+            if progress:
+                progress(offset, total)
+
+        students = []
+        for st in data["students"]:
+            students.append({"matric": st["matric"], "surname": st["surname"],
+                             "other_names": st["other_names"],
+                             "slots": slots.get(st["matric"], [])})
+        with open(path, "w") as f:
+            f.write(json.dumps({"session": data["session"], "students": students}))
+        return len(students), slot
+
+    # ---- attendance upload ---------------------------------------------------
+    @staticmethod
+    def _sent_path(log_path):
+        return log_path + ".sent"
+
+    def pending(self, log_path):
+        """Number of log lines not yet uploaded."""
+        try:
+            with open(log_path) as f:
+                total = len([l for l in f.read().split("\n") if l.strip()])
+        except OSError:
+            return 0
+        return max(0, total - self._sent_count(log_path))
+
+    def _sent_count(self, log_path):
+        try:
+            with open(self._sent_path(log_path)) as f:
+                return int(f.read().strip() or 0)
+        except (OSError, ValueError):
+            return 0
+
+    def upload_log(self, session_id, log_path):
+        """Send log lines not yet uploaded, in batches. Safe to repeat: the
+        server ignores lines it already has. Returns (accepted, skipped)."""
+        try:
+            with open(log_path) as f:
+                lines = [l for l in f.read().split("\n") if l.strip()]
+        except OSError:
+            return 0, 0
+        done = self._sent_count(log_path)
+        accepted = skipped = 0
+        while done < len(lines):
+            batch = []
+            for line in lines[done:done + UPLOAD_BATCH]:
+                try:
+                    batch.append(json.loads(line))
+                except ValueError:
+                    pass  # a line cut short by a power failure
+            n = len(lines[done:done + UPLOAD_BATCH])
+            if batch:
+                res = self.rpc("device_upload_attendance", session_id=session_id, events=batch)
+                accepted += res.get("accepted", 0)
+                skipped += res.get("skipped", 0)
+            done += n
+            with open(self._sent_path(log_path), "w") as f:
+                f.write(str(done))
+        self.last_sync = clock.now()
+        return accepted, skipped
+
+    # ---- enrollment requests from the web app ---------------------------------
+    def next_job(self):
+        return self.rpc("device_next_enroll_job")
+
+    def finish_job(self, job_id, template=None, error=None):
+        params = {"job_id": job_id}
+        if template is not None:
+            params["template"] = binascii.b2a_base64(template).decode().strip()
+        if error is not None:
+            params["error"] = error
+        for attempt in range(3):   # the template matters: retry on a flaky link
+            try:
+                return self.rpc("device_finish_enroll_job", **params)
+            except CloudError as e:
+                if attempt == 2:
+                    raise
+                self.log("retrying finish_job:", e)
+                time.sleep(2)

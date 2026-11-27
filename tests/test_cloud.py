@@ -1,0 +1,236 @@
+"""PC test for firmware/cloud.py and the device menu's enrollment handler.
+
+A fake server stands in for the Supabase device functions (same names,
+parameters and answers), and the simulated AS608 from test_as608_sim stands
+in for the sensor. Nothing is sent over the network.
+
+Run:   python tests/test_cloud.py
+"""
+import base64
+import json
+import os
+import sys
+import tempfile
+import time
+import types
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "firmware"))
+sys.path.insert(0, HERE)
+
+# ---- MicroPython stand-ins --------------------------------------------------
+time.sleep_ms = lambda ms: None
+time.ticks_ms = lambda: int(time.monotonic() * 1000)
+time.ticks_add = lambda a, b: a + b
+time.ticks_diff = lambda a, b: a - b
+TOKEN = "test-device-token"
+sys.modules["wifi_config"] = types.SimpleNamespace(WIFI_NETWORKS=[("Hotspot", "pw")], DEVICE_TOKEN=TOKEN)
+
+class WLAN:
+    def __init__(self, mode): self.up = False
+    def active(self, on): pass
+    def connect(self, ssid, pw): self.up = True
+    def isconnected(self): return self.up
+    def disconnect(self): self.up = False
+    def ifconfig(self): return ("192.168.43.20",)
+sys.modules["network"] = types.SimpleNamespace(WLAN=WLAN, STA_IF=0)
+RTC_SET = []
+sys.modules["machine"] = types.SimpleNamespace(RTC=lambda: types.SimpleNamespace(datetime=RTC_SET.append))
+
+# ---- fake server --------------------------------------------------------------
+def tpl_for(n):
+    return bytes((n * 13 + i) & 0xFF for i in range(512))
+
+class Server:
+    def __init__(self):
+        self.calls = []
+        self.students = [{"matric": "CSC/2019/045", "surname": "Adeyemi", "other_names": "Tolu Olamide", "fingers": [tpl_for(1), tpl_for(2)]},
+                         {"matric": "CSC/2019/046", "surname": "Bello", "other_names": "Musa", "fingers": [tpl_for(3)]},
+                         {"matric": "CSC/2019/047", "surname": "Okafor", "other_names": "Ada", "fingers": []}]
+        self.session = {"id": "11111111-2222-3333-4444-555555555555", "course": "CSC 401", "title": "Data Structures",
+                        "type": "exam", "venue": "LT1", "date": "2026-11-27", "start": "09:00", "duration_min": 180}
+        self.attendance = {}
+        self.jobs = [{"job_id": "job-1", "finger": "right_thumb", "matric": "CSC/2019/047", "surname": "Okafor", "other_names": "Ada"}]
+        self.finished = {}
+        self.fail_next = 0
+
+    def templates(self):
+        rows = []
+        for st in sorted(self.students, key=lambda s: s["matric"]):
+            for i, t in enumerate(st["fingers"]):
+                rows.append({"matric": st["matric"], "finger": "f%d" % i, "template": base64.b64encode(t).decode()})
+        return rows
+
+    def handle(self, fn, b):
+        self.calls.append(fn)
+        if b.get("p_token") != TOKEN:
+            return 400, {"message": "invalid or inactive device token"}
+        if self.fail_next:
+            self.fail_next -= 1
+            return 503, {"message": "temporarily unavailable"}
+        if fn == "device_hello":
+            return 200, {"device_id": "d1", "name": "Device 1 (LT1)", "server_time": "2026-11-27 08:41:07", "timezone": "Africa/Lagos"}
+        if fn == "device_list_sessions":
+            return 200, [dict(self.session, students=len(self.students))]
+        if fn == "device_get_session":
+            return 200, {"session": self.session,
+                         "students": [{"matric": s["matric"], "surname": s["surname"], "other_names": s["other_names"], "fingers": len(s["fingers"])} for s in self.students],
+                         "templates_total": len(self.templates())}
+        if fn == "device_get_templates":
+            o, l = b["p_offset"], min(b["p_limit"], 50)
+            return 200, self.templates()[o:o + l]
+        if fn == "device_upload_attendance":
+            ok = sk = 0
+            for e in b["p_events"]:
+                key = (e.get("matric"), e.get("ev"))
+                if e.get("ev") not in ("in", "out") or e.get("matric") not in [s["matric"] for s in self.students]:
+                    sk += 1; continue
+                self.attendance[key] = e["ts"]; ok += 1
+            return 200, {"accepted": ok, "skipped": sk}
+        if fn == "device_next_enroll_job":
+            return 200, (self.jobs.pop(0) if self.jobs else None)
+        if fn == "device_finish_enroll_job":
+            if b.get("p_error"):
+                self.finished[b["p_job_id"]] = ("failed", b["p_error"]); return 200, "failed"
+            data = base64.b64decode(b["p_template"])
+            self.finished[b["p_job_id"]] = ("done", data); return 200, "done"
+        return 404, {"message": "no such function"}
+
+SERVER = Server()
+
+class Resp:
+    def __init__(self, status, body): self.status_code, self.text = status, ("" if body is None else json.dumps(body))
+    def close(self): pass
+
+def post(url, headers=None, data=None):
+    assert headers["apikey"].startswith("sb_publishable_"), "publishable key header missing"
+    fn = url.rsplit("/", 1)[1]
+    return Resp(*SERVER.handle(fn, json.loads(data)))
+sys.modules["requests"] = types.SimpleNamespace(post=post)
+
+# ---- the code under test ------------------------------------------------------------
+import test_as608_sim as sim
+from as608 import AS608
+import cloud as C
+import session as S
+
+failed = 0
+def check(name, cond):
+    global failed
+    print(("PASS " if cond else "FAIL ") + name)
+    if not cond: failed += 1
+
+os.chdir(tempfile.mkdtemp())
+c = C.Cloud(log=lambda *a: None)
+check("connect", c.connect() and c.connected())
+check("sync_clock sets the RTC from server time", c.sync_clock() == "2026-11-27 08:41:07" and RTC_SET[-1][:3] == (2026, 11, 27) and RTC_SET[-1][4:7] == (8, 41, 7))
+check("device name learnt", c.device_name == "Device 1 (LT1)")
+check("list_sessions", c.list_sessions()[0]["course"] == "CSC 401")
+
+# Download onto a simulated sensor that already holds an old template
+sensor = sim.FakeSensor(); fp = AS608(sensor, timeout_ms=200); fp.begin()
+fp.load_template_to_slot(tpl_for(99), 7)
+C.TEMPLATE_PAGE = 2   # force several pages
+steps = []
+n_students, n_tpl = c.download_session(fp, SERVER.session["id"], progress=lambda a, b: steps.append((a, b)))
+data = S.load_data()
+by = {s["matric"]: s["slots"] for s in data["students"]}
+check("download counts", (n_students, n_tpl) == (3, 3))
+check("old sensor contents cleared", 7 not in sensor.library)
+check("templates stored in order", sensor.library == {0: tpl_for(1), 1: tpl_for(2), 2: tpl_for(3)})
+check("slot map in session.json", by == {"CSC/2019/045": [0, 1], "CSC/2019/046": [2], "CSC/2019/047": []})
+check("paged download with progress", steps == [(2, 3), (3, 3)])
+check("session.json keeps the session info", data["session"]["id"] == SERVER.session["id"] and data["session"]["start"] == "09:00")
+
+# The downloaded session runs through the attendance rules
+sess = S.Session(data, min_signout_min=30, cutoff_min=30, early_min=60, repeat_s=10)
+import clock
+t0 = clock.parse("2026-11-27", "08:55")
+check("downloaded slot signs in", sess.scan(1, 120, t0).kind == S.IN)
+check("student without fingerprint is not on the sensor", "CSC/2019/047" not in [st["matric"] for st in sess.by_slot.values()])
+
+# Upload: sends only new lines, survives a failure, resumes
+check("pending before upload", c.pending(sess.log_path) == 1)
+check("upload first line", c.upload_log(sess.id, sess.log_path) == (1, 0) and c.pending(sess.log_path) == 0)
+sess.scan(2, 110, t0 + 60)   # Bello in
+sess.scan(0, 120, t0 + 40 * 60)   # Adeyemi out (40 min later)
+with open(sess.log_path, "a") as f:
+    f.write('{"ev": "in", "matric": "CSC/20')   # half-written line from a power cut
+check("pending counts new lines", c.pending(sess.log_path) == 3)
+SERVER.fail_next = 1
+try:
+    c.upload_log(sess.id, sess.log_path); check("server error raises CloudError", False)
+except C.CloudError as e:
+    check("server error raises CloudError", "503" in str(e))
+check("nothing marked sent after a failure", c.pending(sess.log_path) == 3)
+calls_before = SERVER.calls.count("device_upload_attendance")
+check("retry uploads the rest", c.upload_log(sess.id, sess.log_path) == (2, 0) and c.pending(sess.log_path) == 0)
+check("server has in + out", ("CSC/2019/045", "out") in SERVER.attendance and ("CSC/2019/046", "in") in SERVER.attendance)
+check("nothing left -> no request", c.upload_log(sess.id, sess.log_path) == (0, 0) and SERVER.calls.count("device_upload_attendance") == calls_before + 1)
+C.UPLOAD_BATCH = 2
+sess = S.Session(data, min_signout_min=30, cutoff_min=30, early_min=60, repeat_s=10)   # restart after the power cut
+for i in range(5):
+    sess._log({"ev": "in", "matric": "CSC/2019/046", "slot": 2, "score": 1, "t": t0 + 100 + i})
+before = SERVER.calls.count("device_upload_attendance")
+c.upload_log(sess.id, sess.log_path)
+check("batches of UPLOAD_BATCH", SERVER.calls.count("device_upload_attendance") - before == 3)
+
+# Wrong token
+bad = C.Cloud(log=lambda *a: None); bad.token = "wrong"
+try:
+    bad.hello(); check("wrong token rejected", False)
+except C.CloudError as e:
+    check("wrong token rejected", "invalid or inactive device token" in str(e))
+
+# ---- enrollment handler (menu.handle_job) with a fake board -------------------------------
+sys.modules["board"] = types.SimpleNamespace(Board=object)
+import menu
+class FakeBoard:
+    def __init__(self, fp): self.fp, self.screens, self.signals = fp, [], []
+    def show(self, *lines, **kw): self.screens.append(lines)
+    def signal_ok(self): self.signals.append("ok")
+    def signal_error(self): self.signals.append("error")
+    def signal_warn(self): self.signals.append("warn")
+menu.time.sleep = lambda s: None
+fb = FakeBoard(fp)
+job = c.next_job()
+sensor.script = [5, None, 5]           # place, remove, place again
+check("enroll job succeeds", menu.handle_job(fb, c, job, timeout_ms=300) is True)
+state, tpl = SERVER.finished["job-1"]
+check("template reached the server intact", state == "done" and tpl == sim.template_for(5) and len(tpl) == 512)
+check("device showed the student's name", any("OKAFOR A." in l for l in fb.screens[0]))
+check("success signal", fb.signals[-1] == "ok")
+
+sensor.script = [5]                    # Okafor's finger again: already on the sensor from job-1
+job2 = {"job_id": "job-2", "finger": "left_thumb", "matric": "CSC/2019/048", "surname": "Usman", "other_names": "Fatima"}
+check("duplicate finger reported as failure", menu.handle_job(fb, c, job2, timeout_ms=300) is False)
+check("server told why", SERVER.finished["job-2"] == ("failed", "this finger is already registered on this device"))
+
+sensor.finger = None; sensor.script = []
+job3 = {"job_id": "job-3", "finger": "right_index", "matric": "CSC/2019/048", "surname": "Usman", "other_names": "Fatima"}
+check("no finger -> failure", menu.handle_job(fb, c, job3, timeout_ms=200) is False and SERVER.finished["job-3"][1] == "no finger was placed in time")
+
+SERVER.fail_next = 1                   # one flaky reply while sending the template
+sensor.script = [8, None, 8]
+job4 = {"job_id": "job-4", "finger": "right_thumb", "matric": "CSC/2019/049", "surname": "Eze", "other_names": "Chidi"}
+check("template upload retried after a flaky reply", menu.handle_job(fb, c, job4, timeout_ms=300) is True and SERVER.finished["job-4"][0] == "done")
+
+# ---- attendance mode: automatic upload and the sync line on the OLED ----------------------------
+import attendance
+fb.touch = None
+app = attendance.App(fb, sess, c)
+sess.scan(2, 110, t0 + 50 * 60)          # a new event to upload
+app.update_sync_line()
+check("idle screen shows what is waiting", app.sync_line == "1 to upload")
+app.sync()
+check("auto upload empties the queue", c.pending(sess.log_path) == 0 and app.sync_line.startswith("Synced "))
+c.wlan.up = False
+c.connect = lambda timeout_s=20: False   # hall without signal
+sess._log({"ev": "out", "matric": "CSC/2019/046", "slot": 2, "score": 1, "t": t0 + 60 * 60})
+app.sync(verbose=True)
+check("offline: keeps working, shows Offline", app.sync_line == "Offline" and c.pending(sess.log_path) == 1)
+app.draw_idle()
+check("sync line on the OLED", "Offline" in fb.screens[-1])
+
+print("\n{} failure(s)".format(failed))
+sys.exit(1 if failed else 0)

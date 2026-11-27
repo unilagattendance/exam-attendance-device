@@ -18,14 +18,19 @@ firmware/            copy ALL of these onto the Pico
   board.py           sets up all hardware + LED/beep/OLED/button helpers
   hwtest.py          step 1: wiring check, part by part
   fp_demo.py         step 2: enroll / identify / export / import from the shell
-  enroll_local.py    step 3: set up a session and register students (Thonny)
+  enroll_local.py    step 3: set up a session and register students offline (Thonny)
   attendance.py      step 3: attendance mode (sign in / sign out)
+  menu.py, main.py   step 4: start-up menu (enrollment, download, attendance, upload)
+  cloud.py           step 4: Wi-Fi link to the Supabase database
   session.py         attendance rules + power-cut-safe log
   clock.py, names.py time helpers; "ADEYEMI T.O." name formatting
-  wifi_config_example.py  copy to wifi_config.py for internet time (optional)
+  wifi_config_example.py  copy to wifi_config.py: Wi-Fi networks + device token
 tests/
   test_as608_sim.py  driver test against a simulated sensor (no hardware)
   test_session.py    attendance rules, clock and name tests
+  test_cloud.py      cloud link + enrollment against a fake server and sensor
+docs/
+  circuit-diagram.svg/.png   wiring diagram (make_circuit_diagram.py draws it)
 ```
 
 ## Wiring
@@ -132,8 +137,43 @@ time" are ticked). On a power bank there is no Thonny, so copy
 `wifi_config_example.py` to `wifi_config.py`, add your phone hotspot, and the
 device gets the time from the internet at start-up.
 
-**Start automatically on power-up:** save a file named `main.py` on the Pico
-containing `import attendance`. (Press Stop in Thonny to regain control.)
+**Start automatically on power-up:** `main.py` (step 4) starts the device
+menu on power-up. Press Stop in Thonny to regain control.
+
+## Step 4: connect the device to the cloud
+
+**1. Register the device** in the web app: Admin → Devices → Register. Copy the
+token it shows (shown once; keep it private).
+
+**2. Create `wifi_config.py` on the Pico:** open `wifi_config_example.py`, fill
+in your Wi-Fi (a phone hotspot works) and paste the token into `DEVICE_TOKEN`,
+then *File → Save as… → Raspberry Pi Pico* as **`wifi_config.py`**. This file
+never goes to GitHub.
+
+**3. Upload all files in `firmware/`** (new: `cloud.py`, `menu.py`, `main.py`).
+Re-apply any edits to `config.py` (pins, `ADMIN_PIN`).
+
+**4. Run `main.py`** (or unplug and replug: it starts by itself). The device
+connects, sets its clock from the server and shows the **main menu**. Choose
+with the 5-way switch, or type the number in Thonny's Shell:
+
+| Option | What it does |
+|---|---|
+| 1 Enrollment mode | Waits for "Capture fingerprint" from the web app; shows the student's name, takes two scans, sends the template |
+| 2 Download session | Lists sessions from yesterday to 7 days ahead; loads the chosen one's students and fingerprints into the sensor |
+| 3 Take attendance | Runs the loaded session; uploads sign-ins and sign-outs every 2 minutes (`UPLOAD_EVERY_S`) |
+| 4 Upload now | Sends anything not yet uploaded |
+| 5 Device info | Device name, Wi-Fi, clock, sensor count, loaded session |
+
+**A full run:** register students in the web app (Enrollment mode on the
+device) → schedule the exam in the web app → on the morning, Download session
+→ Take attendance → watch the live view in the web app.
+
+- No signal in the hall? Attendance keeps working; the screen shows *Offline*
+  and uploads catch up later (or use Upload now).
+- Uploading twice is safe: the server ignores lines it already has.
+- The idle screen's fifth line shows the sync state: *3 to upload*, *Synced 10:42* or *Offline*.
+- Shell command `sync` uploads immediately during attendance.
 
 ## PC tests (no hardware)
 
@@ -143,6 +183,10 @@ python3 tests/test_as608_sim.py
 
 ```bash
 python3 tests/test_session.py
+```
+
+```bash
+python3 tests/test_cloud.py
 ```
 
 ## Driver quick reference

@@ -1,0 +1,242 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 1060' width='1400' height='1060'>
+<rect width='1400' height='1060' fill='#ffffff'/>
+<text x='40' y='46' font-size='24' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>UNILAG Attendance System — device circuit diagram</text>
+<text x='40' y='72' font-size='14' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>Raspberry Pi Pico WH with AS608 fingerprint sensor, 1.3" OLED, status LEDs, buzzer and 5-way switch · pin map from firmware/config.py</text>
+<rect x='580' y='150' width='240' height='707' rx='12' fill='#e8f5e9' stroke='#1b5e20' stroke-width='2'/>
+<rect x='672.0' y='132' width='56' height='26' rx='5' fill='#cfd8dc' stroke='#455a64' stroke-width='1.5'/>
+<text x='664.0' y='141' font-size='12' text-anchor='end' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>micro-USB</text>
+<text x='700.0' y='887' font-size='15' text-anchor='middle' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>Raspberry Pi Pico WH</text>
+<text x='700.0' y='907' font-size='12' text-anchor='middle' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>top view, USB at the top · pin numbers are physical pins</text>
+<line x1='550' y1='190' x2='580' y2='190' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='194.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'> 1  GP0</text>
+<line x1='550' y1='223' x2='580' y2='223' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='227.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'> 2  GP1</text>
+<line x1='550' y1='256' x2='580' y2='256' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='590' y='260.5' font-size='12' text-anchor='start' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'> 3  GND</text>
+<line x1='550' y1='289' x2='580' y2='289' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='590' y='293.5' font-size='12' text-anchor='start' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'> 4  GP2</text>
+<line x1='550' y1='322' x2='580' y2='322' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='590' y='326.5' font-size='12' text-anchor='start' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'> 5  GP3</text>
+<line x1='550' y1='355' x2='580' y2='355' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='359.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'> 6  GP4</text>
+<line x1='550' y1='388' x2='580' y2='388' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='392.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'> 7  GP5</text>
+<line x1='550' y1='421' x2='580' y2='421' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='425.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'> 8  GND</text>
+<line x1='550' y1='454' x2='580' y2='454' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='458.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'> 9  GP6</text>
+<line x1='550' y1='487' x2='580' y2='487' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='590' y='491.5' font-size='12' text-anchor='start' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>10  GP7</text>
+<line x1='550' y1='520' x2='580' y2='520' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='590' y='524.5' font-size='12' text-anchor='start' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>11  GP8</text>
+<line x1='550' y1='553' x2='580' y2='553' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='590' y='557.5' font-size='12' text-anchor='start' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>12  GP9</text>
+<line x1='550' y1='586' x2='580' y2='586' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='590' y='590.5' font-size='12' text-anchor='start' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>13  GND</text>
+<line x1='550' y1='619' x2='580' y2='619' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='623.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>14  GP10</text>
+<line x1='550' y1='652' x2='580' y2='652' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='656.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>15  GP11</text>
+<line x1='550' y1='685' x2='580' y2='685' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='689.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>16  GP12</text>
+<line x1='550' y1='718' x2='580' y2='718' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='722.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>17  GP13</text>
+<line x1='550' y1='751' x2='580' y2='751' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='755.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>18  GND</text>
+<line x1='550' y1='784' x2='580' y2='784' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='788.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>19  GP14</text>
+<line x1='550' y1='817' x2='580' y2='817' stroke='#1f2937' stroke-width='2'/>
+<text x='590' y='821.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>20  GP15</text>
+<line x1='820' y1='817' x2='850' y2='817' stroke='#1f2937' stroke-width='2'/>
+<text x='810' y='821.5' font-size='12' text-anchor='end' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>GP16  21</text>
+<line x1='820' y1='784' x2='850' y2='784' stroke='#1f2937' stroke-width='2'/>
+<text x='810' y='788.5' font-size='12' text-anchor='end' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>GP17  22</text>
+<line x1='820' y1='751' x2='850' y2='751' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='755.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GND  23</text>
+<line x1='820' y1='718' x2='850' y2='718' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='722.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GP18  24</text>
+<line x1='820' y1='685' x2='850' y2='685' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='689.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GP19  25</text>
+<line x1='820' y1='652' x2='850' y2='652' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='656.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GP20  26</text>
+<line x1='820' y1='619' x2='850' y2='619' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='623.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GP21  27</text>
+<line x1='820' y1='586' x2='850' y2='586' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='590.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GND  28</text>
+<line x1='820' y1='553' x2='850' y2='553' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='557.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GP22  29</text>
+<line x1='820' y1='520' x2='850' y2='520' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='524.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>RUN  30</text>
+<line x1='820' y1='487' x2='850' y2='487' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='491.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GP26  31</text>
+<line x1='820' y1='454' x2='850' y2='454' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='458.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GP27  32</text>
+<line x1='820' y1='421' x2='850' y2='421' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='425.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GND  33</text>
+<line x1='820' y1='388' x2='850' y2='388' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='392.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GP28  34</text>
+<line x1='820' y1='355' x2='850' y2='355' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='359.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>ADC_VREF  35</text>
+<line x1='820' y1='322' x2='850' y2='322' stroke='#1f2937' stroke-width='2'/>
+<text x='810' y='326.5' font-size='12' text-anchor='end' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>3V3(OUT)  36</text>
+<line x1='820' y1='289' x2='850' y2='289' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='293.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>3V3_EN  37</text>
+<line x1='820' y1='256' x2='850' y2='256' stroke='#1f2937' stroke-width='2'/>
+<text x='810' y='260.5' font-size='12' text-anchor='end' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>GND  38</text>
+<line x1='820' y1='223' x2='850' y2='223' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='227.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>VSYS  39</text>
+<line x1='820' y1='190' x2='850' y2='190' stroke='#1f2937' stroke-width='2'/>
+<text x='810' y='194.5' font-size='12' text-anchor='end' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>VBUS  40</text>
+<rect x='620.0' y='92' width='160' height='0' />
+<rect x='900' y='96' width='210' height='58' rx='10' fill='#f3f4f6' stroke='#1f2937' stroke-width='1.6'/>
+<text x='914' y='122' font-size='15' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>USB power bank</text>
+<text x='914' y='141' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>5 V into the micro-USB port</text>
+<path d='M900 125 L728.0 125 L728.0 140' fill='none' stroke='#ad1457' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/>
+<rect x='130' y='98' width='220' height='142' rx='10' fill='#f3f4f6' stroke='#1f2937' stroke-width='1.6'/>
+<text x='144' y='124' font-size='15' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>1.3" OLED (SSD1306)</text>
+<text x='144' y='143' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>128 × 64 · I2C 0x3C</text>
+<text x='340' y='132.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>VDD</text>
+<text x='340' y='160.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>GND</text>
+<text x='340' y='194.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>SDA</text>
+<text x='340' y='227.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>SCK</text>
+<path d='M350 128 L392 128' fill='none' stroke='#c62828' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='392,128 402,117.0 436.8,117.0 436.8,139.0 402,139.0' fill='#c62828' />
+<text x='419.4' y='132.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>3V3</text>
+<path d='M350 156 L392 156' fill='none' stroke='#212121' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='392,156 402,145.0 436.8,145.0 436.8,167.0 402,167.0' fill='#212121' />
+<text x='419.4' y='160.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>GND</text>
+<path d='M350 190 L550 190' fill='none' stroke='#1565c0' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='470' y='183' font-size='12' text-anchor='middle' font-weight='600' fill='#1565c0' font-family='Inter, Segoe UI, Arial, sans-serif'>SDA → GP0</text>
+<path d='M350 223 L550 223' fill='none' stroke='#1565c0' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='470' y='241' font-size='12' text-anchor='middle' font-weight='600' fill='#1565c0' font-family='Inter, Segoe UI, Arial, sans-serif'>SCK/SCL → GP1</text>
+<rect x='130' y='263' width='220' height='250' rx='10' fill='#f3f4f6' stroke='#1f2937' stroke-width='1.6'/>
+<text x='144' y='289' font-size='15' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>AS608 fingerprint sensor</text>
+<text x='144' y='308' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>UART · 57600 baud</text>
+<text x='340' y='326.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>V+ / VCC</text>
+<text x='340' y='359.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>RX</text>
+<text x='340' y='392.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>TX</text>
+<text x='340' y='425.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>GND</text>
+<text x='340' y='458.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>TOUCH</text>
+<text x='340' y='491.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>VA / 3.3VT</text>
+<path d='M350 322 L392 322' fill='none' stroke='#c62828' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='392,322 402,311.0 436.8,311.0 436.8,333.0 402,333.0' fill='#c62828' />
+<text x='419.4' y='326.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>3V3</text>
+<path d='M350 355 L550 355' fill='none' stroke='#2e7d32' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='505' y='348' font-size='12' text-anchor='middle' font-weight='600' fill='#2e7d32' font-family='Inter, Segoe UI, Arial, sans-serif'>RX ← GP4</text>
+<path d='M350 388 L550 388' fill='none' stroke='#2e7d32' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='505' y='406' font-size='12' text-anchor='middle' font-weight='600' fill='#2e7d32' font-family='Inter, Segoe UI, Arial, sans-serif'>TX → GP5</text>
+<path d='M350 421 L550 421' fill='none' stroke='#212121' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<path d='M350 454 L550 454' fill='none' stroke='#2e7d32' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray="7 5"/>
+<text x='470' y='472' font-size='12' text-anchor='middle' font-weight='600' fill='#2e7d32' font-family='Inter, Segoe UI, Arial, sans-serif'>TOUCH → GP6 (optional)</text>
+<path d='M350 487 L392 487' fill='none' stroke='#c62828' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray="7 5"/>
+<polygon points='392,487 402,476.0 436.8,476.0 436.8,498.0 402,498.0' fill='#c62828' />
+<text x='419.4' y='491.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>3V3</text>
+<rect x='130' y='567' width='220' height='208' rx='10' fill='#f3f4f6' stroke='#1f2937' stroke-width='1.6'/>
+<text x='144' y='593' font-size='15' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>5-way navigation switch</text>
+<text x='144' y='612' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>internal pull-ups · press = LOW</text>
+<text x='340' y='623.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>UP</text>
+<path d='M350 619 L550 619' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='340' y='656.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>DOWN</text>
+<path d='M350 652 L550 652' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='340' y='689.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>LEFT</text>
+<path d='M350 685 L550 685' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='340' y='722.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>RIGHT</text>
+<path d='M350 718 L550 718' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='340' y='755.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>COM</text>
+<path d='M350 751 L550 751' fill='none' stroke='#212121' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='470' y='612' font-size='12' text-anchor='middle' font-weight='600' fill='#6a1b9a' font-family='Inter, Segoe UI, Arial, sans-serif'>UP → GP10 · DOWN → GP11</text>
+<text x='470' y='736' font-size='12' text-anchor='middle' font-weight='600' fill='#6a1b9a' font-family='Inter, Segoe UI, Arial, sans-serif'>LEFT → GP12 · RIGHT → GP13</text>
+<text x='142' y='689.5' font-size='12.5' text-anchor='start' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>MID</text>
+<path d='M130 685 L112 685' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='112,685 102,674.0 59.6,674.0 59.6,696.0 102,696.0' fill='#6a1b9a' />
+<text x='80.8' y='689.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>GP17</text>
+<path d='M550 784 L500 784' fill='none' stroke='#2e7d32' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<path d='M420 784 L430.0 784 L435.0 775 L445.0 793 L455.0 775 L465.0 793 L475.0 775 L485.0 793 L490.0 784 L500 784' fill='none' stroke='#2e7d32' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='460.0' y='768' font-size='12' text-anchor='middle' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>330 Ω</text>
+<path d='M420 784 L392 784' fill='none' stroke='#2e7d32' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='392,773 392,795 372,784' fill='#2e7d32' stroke='#2e7d32'/>
+<line x1='370' y1='772' x2='370' y2='796' stroke='#2e7d32' stroke-width='3'/>
+<path d='M382 768 l8 -10 M388 769 l8 -10' stroke='#2e7d32' stroke-width='1.6'/>
+<path d='M370 784 L330 784' fill='none' stroke='#212121' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='330,784 320,773.0 285.2,773.0 285.2,795.0 320,795.0' fill='#212121' />
+<text x='302.6' y='788.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>GND</text>
+<text x='262' y='788.5' font-size='12' text-anchor='end' font-weight='600' fill='#2e7d32' font-family='Inter, Segoe UI, Arial, sans-serif'>green LED · GP14</text>
+<path d='M550 817 L500 817' fill='none' stroke='#c62828' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<path d='M420 817 L430.0 817 L435.0 808 L445.0 826 L455.0 808 L465.0 826 L475.0 808 L485.0 826 L490.0 817 L500 817' fill='none' stroke='#c62828' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='460.0' y='801' font-size='12' text-anchor='middle' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'></text>
+<text x='460' y='843' font-size='12' text-anchor='middle' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>330 Ω</text>
+<path d='M420 817 L392 817' fill='none' stroke='#c62828' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='392,806 392,828 372,817' fill='#c62828' stroke='#c62828'/>
+<line x1='370' y1='805' x2='370' y2='829' stroke='#c62828' stroke-width='3'/>
+<path d='M382 833 l8 10 M388 832 l8 10' stroke='#c62828' stroke-width='1.6'/>
+<path d='M370 817 L330 817' fill='none' stroke='#212121' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='330,817 320,806.0 285.2,806.0 285.2,828.0 320,828.0' fill='#212121' />
+<text x='302.6' y='821.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>GND</text>
+<text x='262' y='821.5' font-size='12' text-anchor='end' font-weight='600' fill='#c62828' font-family='Inter, Segoe UI, Arial, sans-serif'>red LED · GP15</text>
+<rect x='0' y='0' width='0' height='0'/>
+<path d='M850 190 L890 190' fill='none' stroke='#ad1457' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='890,190 900,179.0 980.4,179.0 980.4,201.0 900,201.0' fill='#ad1457' />
+<text x='940.2' y='194.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>5V (VBUS)</text>
+<path d='M850 256 L890 256' fill='none' stroke='#212121' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='890,256 900,245.0 934.8,245.0 934.8,267.0 900,267.0' fill='#212121' />
+<text x='917.4' y='260.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>GND</text>
+<path d='M850 322 L890 322' fill='none' stroke='#c62828' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='890,322 900,311.0 934.8,311.0 934.8,333.0 900,333.0' fill='#c62828' />
+<text x='917.4' y='326.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>3V3</text>
+<text x='890' y='356' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>3V3(OUT) powers the sensor, OLED and switch</text>
+<text x='890' y='373' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>(about 300 mA available)</text>
+<path d='M850 784 L890 784' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='890,784 900,773.0 957.6,773.0 957.6,795.0 900,795.0' fill='#6a1b9a' />
+<text x='928.8' y='788.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>SW MID</text>
+<path d='M850 817 L890 817' fill='none' stroke='#ef6c00' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<path d='M890 817 L901.25 817 L906.875 808 L918.125 826 L929.375 808 L940.625 826 L951.875 808 L963.125 826 L968.75 817 L980 817' fill='none' stroke='#ef6c00' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='935.0' y='801' font-size='12' text-anchor='middle' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'></text>
+<text x='935' y='843' font-size='12' text-anchor='middle' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>1 kΩ</text>
+<path d='M980 817 L1040 817' fill='none' stroke='#ef6c00' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='1062' cy='817' r='30' fill='none' stroke='#1f2937' stroke-width='1.6'/>
+<line x1='1040' y1='800' x2='1040' y2='834' stroke='#1f2937' stroke-width='3'/>
+<line x1='1040' y1='810' x2='1066' y2='791' stroke='#1f2937' stroke-width='2'/>
+<line x1='1040' y1='824' x2='1066' y2='843' stroke='#1f2937' stroke-width='2'/>
+<polygon points='1066,843 1054,840 1061,831' fill='#1f2937'/>
+<text x='1102' y='821' font-size='12' text-anchor='start' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>NPN (2N2222 / BC547)</text>
+<text x='1102' y='838' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>B ← 1 kΩ ← GP16</text>
+<path d='M1066 791 L1066 747' fill='none' stroke='#ef6c00' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<circle cx='1066' cy='725' r='22' fill='#fff3e0' stroke='#ef6c00' stroke-width='2'/>
+<text x='1066' y='730' font-size='13' text-anchor='middle' font-weight='700' fill='#ef6c00' font-family='Inter, Segoe UI, Arial, sans-serif'>BZ</text>
+<text x='1098' y='717' font-size='12' text-anchor='start' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>active buzzer</text>
+<text x='1098' y='733' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>+ to 5 V, − to collector</text>
+<path d='M1066 703 L1066 677' fill='none' stroke='#ad1457' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='1066,677 1076,666.0 1156.4,666.0 1156.4,688.0 1076,688.0' fill='#ad1457' />
+<text x='1116.2' y='681.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>5V (VBUS)</text>
+<path d='M1066 843 L1066 879' fill='none' stroke='#212121' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<polygon points='1066,879 1076,868.0 1110.8,868.0 1110.8,890.0 1076,890.0' fill='#212121' />
+<text x='1093.4' y='883.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>GND</text>
+<rect x='900' y='386' width='470' height='262' rx='10' fill='#fffbeb' stroke='#d97706' stroke-width='1.4'/>
+<text x='916' y='412' font-size='14' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>Notes</text>
+<text x='916' y='437' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• All GPIO signals are 3.3 V. Never connect 5 V to a GPIO pin.</text>
+<text x='916' y='462' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• Net labels with the same name (3V3, GND, 5V, GP17) are connected.</text>
+<text x='916' y='487' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• Dashed wires are only for 6-wire AS608 modules; to use TOUCH,</text>
+<text x='916' y='512' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>   set FP_TOUCH_PIN = 6 in config.py.</text>
+<text x='916' y='537' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• Cross-over: sensor TX goes to Pico RX (GP5),</text>
+<text x='916' y='562' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>   and sensor RX goes to Pico TX (GP4).</text>
+<text x='916' y='587' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• I2C runs at 100 kHz (I2C_FREQ in config.py).</text>
+<text x='916' y='612' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• Check the wire colours of your AS608 against its datasheet;</text>
+<text x='916' y='637' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>   they are not standard between sellers.</text>
+<path d='M40 980 L76 980' fill='none' stroke='#1565c0' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='86' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>I2C (OLED)</text>
+<path d='M205 980 L241 980' fill='none' stroke='#2e7d32' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='251' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>UART (sensor)</text>
+<path d='M370 980 L406 980' fill='none' stroke='#2e7d32' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray="7 5"/>
+<text x='416' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>optional</text>
+<path d='M535 980 L571 980' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='581' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>switch</text>
+<path d='M700 980 L736 980' fill='none' stroke='#ef6c00' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='746' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>buzzer</text>
+<path d='M865 980 L901 980' fill='none' stroke='#c62828' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='911' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>3.3 V</text>
+<path d='M1030 980 L1066 980' fill='none' stroke='#ad1457' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='1076' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>5 V</text>
+<path d='M1195 980 L1231 980' fill='none' stroke='#212121' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
+<text x='1241' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>ground</text>
+<text x='40' y='1030' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>Source: github.com/unilagattendance/exam-attendance-device · firmware/config.py</text>
+</svg>

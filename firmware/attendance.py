@@ -6,8 +6,9 @@
 # protected), or type commands in the Thonny Shell (type "help").
 #
 # Needs session.json on the Pico - create it with enroll_local.py.
-# To start automatically on power-up, save a file called main.py on the
-# Pico containing just:   import attendance
+# Normally started from the device menu (menu.py), which also passes the
+# cloud link so attendance uploads by itself. Running this file directly
+# works offline.
 
 import sys
 import time
@@ -27,9 +28,13 @@ def short(st):
 
 
 class App:
-    def __init__(self, board, sess):
+    def __init__(self, board, sess, cloud=None):
         self.b = board
         self.s = sess
+        self.cloud = cloud
+        self.next_sync = time.ticks_add(time.ticks_ms(), 15000)
+        self.next_connect = 0
+        self.sync_line = "Offline" if cloud else ""
         self.fp = board.fp
         self.idle_cache = None
         self.result_until = 0
@@ -51,7 +56,7 @@ class App:
         s, now = self.s, clock.now()
         head = "{:<10}{:>6}".format(s.course[:10], clock.hm(now))
         lines = (head, "{} {}".format(s.type.upper(), s.venue)[:16], self.count_line(),
-                 s.phase(now)[:16], "", "", "  PLACE FINGER")
+                 s.phase(now)[:16], self.sync_line[:16], "", "  PLACE FINGER")
         if lines != self.idle_cache:  # only redraw (and print) when something changed
             self.idle_cache = lines
             self.b.show(*lines, invert_first=True, echo=False)
@@ -127,8 +132,44 @@ class App:
             self.b.signal_error()
         else:
             self.show_result(self.s.scan(slot, score, clock.now()))
+            self.update_sync_line()
         self.fp.wait_for_removal(3000)
         return True
+
+    # ---- cloud sync ----------------------------------------------------
+    def update_sync_line(self):
+        if not self.cloud:
+            return
+        waiting = self.cloud.pending(self.s.log_path)
+        if waiting:
+            self.sync_line = "{} to upload".format(waiting)
+        elif self.cloud.last_sync:
+            self.sync_line = "Synced " + clock.hm(self.cloud.last_sync)
+        else:
+            self.sync_line = "Up to date"
+
+    def sync(self, verbose=False):
+        """Upload new log lines. Never raises: the device keeps working offline."""
+        if not self.cloud:
+            if verbose:
+                print("No cloud link (wifi_config.py missing?)")
+            return
+        if not self.cloud.connected():
+            if time.ticks_diff(time.ticks_ms(), self.next_connect) < 0 and not verbose:
+                return
+            self.next_connect = time.ticks_add(time.ticks_ms(), 300000)  # retry every 5 min
+            if not self.cloud.connect(timeout_s=8):
+                self.sync_line = "Offline"
+                return
+        try:
+            accepted, skipped = self.cloud.upload_log(self.s.id, self.s.log_path)
+            if verbose or accepted or skipped:
+                print("Uploaded: {} accepted, {} skipped".format(accepted, skipped))
+        except Exception as e:
+            print("Upload failed (will retry):", e)
+            self.sync_line = "Upload failed"
+            return
+        self.update_sync_line()
 
     def run(self):
         print_help()
@@ -147,6 +188,9 @@ class App:
             if self.result_until and time.ticks_diff(time.ticks_ms(), self.result_until) >= 0:
                 self.result_until = 0
             if not self.result_until:
+                if self.cloud and time.ticks_diff(time.ticks_ms(), self.next_sync) >= 0:
+                    self.next_sync = time.ticks_add(time.ticks_ms(), config.UPLOAD_EVERY_S * 1000)
+                    self.sync()
                 self.draw_idle()
             time.sleep_ms(10)
 
@@ -174,6 +218,7 @@ class App:
 
     def end(self):
         self.s.end_session(clock.now())
+        self.sync(verbose=True)
         return "Session ended"
 
     # ==================================================================
@@ -204,7 +249,7 @@ class App:
                 rows = [(st, None) for st in s.absent()]
             else:
                 rows = [(st, s.records[st["matric"]]) for st in s.students if st["matric"] in s.records]
-            print("{} {}:".format(len(rows), cmd))
+            print("{} {}:".format(len(rows), "signed in (incl. signed out)" if cmd == "present" else cmd))
             for st, rec in rows:
                 times = ""
                 if rec:
@@ -216,6 +261,8 @@ class App:
             print(self.allow_early_out())
         elif cmd == "end":
             print(self.end())
+        elif cmd == "sync":
+            self.sync(verbose=True)
         elif cmd == "log":
             try:
                 with open(s.log_path) as f:
@@ -326,12 +373,20 @@ class App:
 
 def print_help():
     print("Shell commands: status | present | absent | late (toggle late sign-in)")
-    print("                early (allow next early sign-out) | end | log | quit")
+    print("                early (allow next early sign-out) | end | sync | log | quit")
 
 
-def ensure_clock(b):
+def ensure_clock(b, cloud=None):
     if clock.is_set():
         return True
+    if cloud:
+        try:
+            b.show("SETTING CLOCK", "from server...")
+            if cloud.connect():
+                cloud.sync_clock()
+                return True
+        except Exception as e:
+            print("Clock from server failed:", e)
     try:
         from wifi_config import WIFI_NETWORKS
     except ImportError:
@@ -348,21 +403,23 @@ def ensure_clock(b):
     return False
 
 
-def main():
-    b = Board()
-    b.show("STARTING...")
-    if b.start_sensor() is None:
-        b.show("SENSOR ERROR", "", "Check wiring")
-        print("Sensor error:", b.errors.get("sensor"))
-        b.signal_error()
-        return
-    if not ensure_clock(b):
+def run(b=None, cloud=None):
+    if b is None:
+        b = Board()
+        b.show("STARTING...")
+        if b.start_sensor() is None:
+            b.show("SENSOR ERROR", "", "Check wiring")
+            print("Sensor error:", b.errors.get("sensor"))
+            b.signal_error()
+            return
+    if not ensure_clock(b, cloud):
         return
     try:
         data = S.load_data()
     except OSError:
-        b.show("NO SESSION", "", "Run", "enroll_local.py")
-        print("No session.json on the Pico. Run enroll_local.py first.")
+        b.show("NO SESSION", "", "Download one", "from the menu")
+        print("No session.json on the Pico. Download a session from the menu (menu.py),")
+        print("or create a test one with enroll_local.py.")
         b.signal_error()
         return
     s = S.Session(data, min_signout_min=config.MIN_SIGNOUT_MINUTES,
@@ -378,7 +435,8 @@ def main():
         b.show("WARNING", "Session date is", s.info["date"], "Today is", clock.date_str(now))
         b.signal_warn()
         time.sleep(3)
-    App(b, s).run()
+    App(b, s, cloud).run()
 
 
-main()
+if __name__ == "__main__":
+    run()

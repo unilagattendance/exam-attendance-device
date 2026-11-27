@@ -51,3 +51,11 @@ ADMIN_PIN = "1234"           # invigilator menu PIN (change this!)
 
 # ---- Clock ----------------------------------------------------------------
 UTC_OFFSET_HOURS = 1         # Nigeria (WAT); used when the time comes from the internet
+
+# ---- Cloud (Supabase) -----------------------------------------------------
+# The publishable key is public by design; the device's own secret token
+# goes in wifi_config.py, which never leaves the Pico.
+SUPABASE_URL = "https://bajdrtscfhdzherpbskn.supabase.co"
+SUPABASE_KEY = "sb_publishable_vo4RvDFmhhmqxsUVCq4PUg_6u0kRBeT"
+UPLOAD_EVERY_S = 120         # attendance upload interval while a session runs
+ENROLL_POLL_S = 2            # how often enrollment mode asks for new requests
