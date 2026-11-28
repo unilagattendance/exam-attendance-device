@@ -46,6 +46,7 @@ class Cloud:
         self.log = log
         self.networks, self.token = _load_wifi_config()
         self.url = config.SUPABASE_URL.rstrip("/") + "/rest/v1/rpc/"
+        self.host = config.SUPABASE_URL.split("//", 1)[-1].split("/", 1)[0]
         self.headers = {"apikey": config.SUPABASE_KEY, "Content-Type": "application/json"}
         self.wlan = None
         self.device_name = None
@@ -68,10 +69,39 @@ class Cloud:
             for _ in range(timeout_s * 10):
                 if self.wlan.isconnected():
                     self.log("Wi-Fi: connected, IP", self.wlan.ifconfig()[0])
-                    return True
+                    return self._wait_for_internet()
                 time.sleep_ms(100)
             self.wlan.disconnect()
         self.log("Wi-Fi: no network reachable")
+        return False
+
+    def _dns_ok(self):
+        import socket
+        try:
+            socket.getaddrinfo(self.host, 443)
+            return True
+        except Exception:
+            return False
+
+    def _wait_for_internet(self):
+        """Right after joining, name lookups (DNS) can fail for a few seconds,
+        and some hotspots give a DNS server that does not answer. Wait, then
+        fall back to public DNS servers. Returns True when the server's name
+        can be looked up."""
+        for _ in range(8):
+            if self._dns_ok():
+                return True
+            time.sleep_ms(1000)
+        ip, mask, gw, dns = self.wlan.ifconfig()
+        for public in ("8.8.8.8", "1.1.1.1"):
+            self.log("Wi-Fi: DNS server %s not answering, trying %s" % (dns, public))
+            self.wlan.ifconfig((ip, mask, gw, public))
+            for _ in range(4):
+                if self._dns_ok():
+                    return True
+                time.sleep_ms(1000)
+        self.log("Wi-Fi: connected, but the internet cannot be reached.")
+        self.log("       Check the hotspot has mobile data / internet access.")
         return False
 
     # ---- calls -----------------------------------------------------------
@@ -79,10 +109,20 @@ class Cloud:
         body = {"p_token": self.token}
         for k, v in params.items():
             body["p_" + k] = v
-        try:
-            r = requests.post(self.url + fn, headers=self.headers, data=json.dumps(body))
-        except Exception as e:
-            raise CloudError("network error: %s" % e)
+        r = None
+        for attempt in range(3):
+            try:
+                r = requests.post(self.url + fn, headers=self.headers, data=json.dumps(body))
+                break
+            except Exception as e:
+                code = e.args[0] if getattr(e, "args", None) else None
+                if code == -2:
+                    err = "cannot find the server (DNS lookup failed) - does the hotspot have internet?"
+                else:
+                    err = "network error: %s" % e
+                if attempt == 2:
+                    raise CloudError(err)
+                time.sleep_ms(1500)
         try:
             status, text = r.status_code, r.text
         finally:

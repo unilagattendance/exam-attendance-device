@@ -27,12 +27,23 @@ TOKEN = "test-device-token"
 sys.modules["wifi_config"] = types.SimpleNamespace(WIFI_NETWORKS=[("Hotspot", "pw")], DEVICE_TOKEN=TOKEN)
 
 class WLAN:
+    dns = "192.168.43.1"
     def __init__(self, mode): self.up = False
     def active(self, on): pass
     def connect(self, ssid, pw): self.up = True
     def isconnected(self): return self.up
     def disconnect(self): self.up = False
-    def ifconfig(self): return ("192.168.43.20",)
+    def ifconfig(self, cfg=None):
+        if cfg: WLAN.dns = cfg[3]; return None
+        return ("192.168.43.20", "255.255.255.0", "192.168.43.1", WLAN.dns)
+DNS = {"broken_servers": set(), "fail_first": 0}
+def getaddrinfo(host, port):
+    if DNS["fail_first"] > 0:
+        DNS["fail_first"] -= 1; raise OSError(-2)
+    if WLAN.dns in DNS["broken_servers"]:
+        raise OSError(-2)
+    return [(2, 1, 0, "", ("104.18.38.10", port))]
+sys.modules["socket"] = types.SimpleNamespace(getaddrinfo=getaddrinfo)
 sys.modules["network"] = types.SimpleNamespace(WLAN=WLAN, STA_IF=0)
 RTC_SET = []
 sys.modules["machine"] = types.SimpleNamespace(RTC=lambda: types.SimpleNamespace(datetime=RTC_SET.append))
@@ -98,11 +109,14 @@ class Server:
 
 SERVER = Server()
 
+POST_FAILS = {"n": 0}
 class Resp:
     def __init__(self, status, body): self.status_code, self.text = status, ("" if body is None else json.dumps(body))
     def close(self): pass
 
 def post(url, headers=None, data=None):
+    if POST_FAILS["n"]:
+        POST_FAILS["n"] -= 1; raise OSError(-2)
     assert headers["apikey"].startswith("sb_publishable_"), "publishable key header missing"
     fn = url.rsplit("/", 1)[1]
     return Resp(*SERVER.handle(fn, json.loads(data)))
@@ -214,6 +228,26 @@ SERVER.fail_next = 1                   # one flaky reply while sending the templ
 sensor.script = [8, None, 8]
 job4 = {"job_id": "job-4", "finger": "right_thumb", "matric": "CSC/2019/049", "surname": "Eze", "other_names": "Chidi"}
 check("template upload retried after a flaky reply", menu.handle_job(fb, c, job4, timeout_ms=300) is True and SERVER.finished["job-4"][0] == "done")
+
+# ---- DNS problems right after joining Wi-Fi ---------------------------------------------------
+d = C.Cloud(log=lambda *a: None)
+DNS["fail_first"] = 3                      # lookups fail for the first 3 seconds
+check("waits for DNS after joining", d.connect() is True and WLAN.dns == "192.168.43.1")
+d.wlan.up = False
+DNS["broken_servers"] = {"192.168.43.1"}   # hotspot's DNS never answers
+check("falls back to public DNS", d.connect() is True and WLAN.dns == "8.8.8.8")
+d.wlan.up = False; WLAN.dns = "192.168.43.1"
+DNS["broken_servers"] = {"192.168.43.1", "8.8.8.8", "1.1.1.1"}   # no internet at all
+check("no internet -> connect() is False", d.connect() is False)
+DNS["broken_servers"] = set(); WLAN.dns = "192.168.43.1"
+POST_FAILS["n"] = 2                        # two failed lookups, then it works
+check("request retried after DNS errors", d.hello()["name"] == "Device 1 (LT1)")
+POST_FAILS["n"] = 5
+try:
+    d.hello(); check("persistent DNS failure explained", False)
+except C.CloudError as e:
+    check("persistent DNS failure explained", "DNS lookup failed" in str(e))
+POST_FAILS["n"] = 0
 
 # ---- attendance mode: automatic upload and the sync line on the OLED ----------------------------
 import attendance
