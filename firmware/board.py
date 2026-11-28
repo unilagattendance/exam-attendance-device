@@ -33,8 +33,9 @@ class Board:
         for name, pin in config.BUTTONS.items():
             if pin is not None:
                 self.buttons[name] = Pin(pin, Pin.IN, Pin.PULL_UP)
-        self._last_pressed = None
-        self._last_change = 0
+        self._candidate = None    # reading waiting to be stable
+        self._candidate_since = 0
+        self._armed = True        # True once every contact has been released
 
         # OLED
         self.i2c = I2C(config.I2C_ID, sda=Pin(config.I2C_SDA_PIN),
@@ -140,12 +141,24 @@ class Board:
         return [n for n, p in self.buttons.items() if p.value() == 0]
 
     def pressed(self, debounce_ms=40):
-        """Return a button name once per press (edge detect), else None."""
+        """Return a button name once per press, else None.
+        A press counts once the reading has been stable for debounce_ms.
+        Pressing the stick can also close a side contact for a moment, so
+        'center' wins whenever it is held, and nothing new is reported until
+        every contact has been released."""
         down = self.held()
-        current = down[0] if down else None
+        name = ("center" if "center" in down else down[0]) if down else None
         now = time.ticks_ms()
-        if current != self._last_pressed and time.ticks_diff(now, self._last_change) > debounce_ms:
-            self._last_change = now
-            self._last_pressed = current
-            return current
+        if name != self._candidate:
+            self._candidate = name
+            self._candidate_since = now
+            return None
+        if time.ticks_diff(now, self._candidate_since) < debounce_ms:
+            return None
+        if name is None:
+            self._armed = True
+            return None
+        if self._armed:
+            self._armed = False
+            return name
         return None
