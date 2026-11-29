@@ -266,5 +266,16 @@ check("offline: keeps working, shows Offline", app.sync_line == "Offline" and c.
 app.draw_idle()
 check("sync line on the OLED", "Offline" in fb.screens[-1])
 
+# ---- local test sessions (enroll_local.py) are never uploaded ----------------------------------------
+check("cloud session id recognised", C.is_cloud_session(SERVER.session["id"]))
+check("local session id recognised", not C.is_cloud_session("TEST101_20261120"))
+local = dict(data, session=dict(data["session"], id="TEST101_20261120"))
+lsess = S.Session(local, min_signout_min=30, cutoff_min=30, early_min=60, repeat_s=10)
+lapp = attendance.App(fb, lsess, c)
+before = SERVER.calls.count("device_upload_attendance")
+lapp.sync(verbose=True)
+check("local session not uploaded, clear status", lapp.sync_line == "Local session" and SERVER.calls.count("device_upload_attendance") == before)
+check("q leaves attendance", lapp.command("q") == "quit")
+
 print("\n{} failure(s)".format(failed))
 sys.exit(1 if failed else 0)

@@ -154,6 +154,13 @@ class App:
             if verbose:
                 print("No cloud link (wifi_config.py missing?)")
             return
+        from cloud import is_cloud_session
+        if not is_cloud_session(self.s.id):
+            self.sync_line = "Local session"
+            if verbose:
+                print("This is a local test session (made with enroll_local.py), so it")
+                print("cannot be uploaded. Use 'Download session' in the menu for real sessions.")
+            return
         if not self.cloud.connected():
             if time.ticks_diff(time.ticks_ms(), self.next_connect) < 0 and not verbose:
                 return
@@ -269,7 +276,7 @@ class App:
                     print(f.read())
             except OSError:
                 print("(no log yet)")
-        elif cmd in ("quit", "exit", "stop"):
+        elif cmd in ("quit", "exit", "stop", "q", "back"):
             return "quit"
         else:
             print("Unknown command. Type: help")
@@ -373,7 +380,7 @@ class App:
 
 def print_help():
     print("Shell commands: status | present | absent | late (toggle late sign-in)")
-    print("                early (allow next early sign-out) | end | sync | log | quit")
+    print("                early (allow next early sign-out) | end | sync | log | quit (or q)")
 
 
 def ensure_clock(b, cloud=None):

@@ -30,6 +30,15 @@ class CloudError(Exception):
     pass
 
 
+def is_cloud_session(session_id):
+    """Sessions downloaded from the web app have a UUID id
+    (8-4-4-4-12 hex digits). Local test sessions from enroll_local.py do not."""
+    parts = str(session_id).split("-")
+    if [len(x) for x in parts] != [8, 4, 4, 4, 12]:
+        return False
+    return all(c in "0123456789abcdefABCDEF" for c in "".join(parts))
+
+
 def _load_wifi_config():
     try:
         import wifi_config
@@ -63,6 +72,10 @@ class Cloud:
         import network
         self.wlan = network.WLAN(network.STA_IF)
         self.wlan.active(True)
+        try:
+            self.wlan.config(pm=0xa11140)   # Wi-Fi power saving off: keeps the link steady
+        except Exception:
+            pass
         for ssid, password in self.networks:
             self.log("Wi-Fi: connecting to", ssid)
             self.wlan.connect(ssid, password)

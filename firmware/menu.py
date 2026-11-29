@@ -88,8 +88,10 @@ def choose(b, inp, title, options):
         kind, val = ev
         if kind == "line":
             if val.isdigit() and 1 <= int(val) <= len(options):
+                print("> " + options[int(val) - 1])
                 return int(val) - 1
             if val in ("0", "q", "back"):
+                print("> back")
                 return None
             print("Type a number from 1 to", len(options))
         elif val == "up":
@@ -97,8 +99,10 @@ def choose(b, inp, title, options):
         elif val == "down":
             idx = (idx + 1) % len(options)
         elif val in ("center", "right"):
+            print("> " + options[idx] + "  (switch: " + val + ")")
             return idx
         elif val == "left":
+            print("> back  (switch: left)")
             return None
 
 
@@ -337,6 +341,17 @@ def main():
         elif i == 1:
             download_session(b, inp, cloud)
         elif i == 2:
+            try:
+                sid = S.load_data()["session"]["id"]
+                from cloud import is_cloud_session
+                if not is_cloud_session(sid):
+                    print("Note: the loaded session is a LOCAL TEST session (enroll_local.py).")
+                    print("      For a real session, choose 'Download session' first.")
+                    b.show("LOCAL TEST", "SESSION LOADED", "", "Download a real", "session first?")
+                    b.signal_warn()
+                    time.sleep(3)
+            except Exception:
+                pass
             import attendance
             attendance.run(b, cloud)
         elif i == 3:
