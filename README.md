@@ -8,7 +8,7 @@
 
 
 Exam and lecture attendance on a Raspberry Pi Pico WH with an AS608
-fingerprint sensor, 0.96" OLED, LEDs, buzzer and 5-way switch.
+fingerprint sensor, 1.3" OLED, LEDs, buzzer and four push buttons.
 
 ```
 firmware/            copy ALL of these onto the Pico
@@ -49,7 +49,7 @@ docs/
 | Green LED | anode via 330 Ω | GP14 (19); cathode → GND |
 | Red LED | anode via 330 Ω | GP15 (20); cathode → GND |
 | Buzzer | via NPN (base 1 kΩ → GP16 (21)) | buzzer + → 3V3/VBUS, − → collector, emitter → GND |
-| 5-way switch | UP / DWN / LFT / RHT / MID | GP10 / GP11 / GP12 / GP13 / GP17; COM → GND |
+| 4 push buttons | UP / DOWN / BACK / OK | GP10 (14) / GP11 (15) / GP12 (16) / GP13 (17); other leg of each → GND (18) |
 
 **Check your sensor's wire colours against its seller's diagram.** AS608 cable
 colours are not standard. TX of the sensor always goes to RX of the Pico.
@@ -124,8 +124,9 @@ All times are in `config.py` (`MIN_SIGNOUT_MINUTES`, `SIGNIN_CUTOFF_MINUTES`,
 **Invigilator controls** — type in the Thonny Shell while it runs:
 `status`, `present`, `absent`, `late` (toggle late sign-in), `early` (let the
 next student sign out early), `end`, `log`, `quit`.
-Or press **centre** on the 5-way switch, enter the PIN (up/down change a
-digit, right = next digit, centre = OK) for the same options on the OLED.
+Or press **OK** on the device, enter the PIN (UP/DOWN change a digit, OK =
+next digit / enter, BACK = previous digit) for the same options on the OLED,
+plus **Exit attendance** to return to the main menu without a laptop.
 
 **The log:** every sign-in/out is written immediately to
 `att_<session>.jsonl` on the Pico, so a power cut loses nothing; restart and
@@ -155,7 +156,7 @@ Re-apply any edits to `config.py` (pins, `ADMIN_PIN`).
 
 **4. Run `main.py`** (or unplug and replug: it starts by itself). The device
 connects, sets its clock from the server and shows the **main menu**. Choose
-with the 5-way switch, or type the number in Thonny's Shell:
+with the buttons (UP/DOWN, OK, BACK), or type the number in Thonny's Shell:
 
 | Option | What it does |
 |---|---|

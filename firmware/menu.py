@@ -6,7 +6,7 @@
 #   4 Upload attendance   send the loaded session's log now
 #   5 Device info
 #
-# Choose with the 5-way switch (up/down, centre = select, left = back) or by
+# Choose with the buttons (UP/DOWN, OK = select, BACK = back) or by
 # typing the number in Thonny's Shell. main.py starts this on power-up.
 
 import sys
@@ -99,10 +99,10 @@ def choose(b, inp, title, options):
         elif val == "down":
             idx = (idx + 1) % len(options)
         elif val in ("center", "right"):
-            print("> " + options[idx] + "  (switch: " + val + ")")
+            print("> " + options[idx] + "  (OK button)")
             return idx
         elif val == "left":
-            print("> back  (switch: left)")
+            print("> back  (BACK button)")
             return None
 
 
@@ -175,7 +175,7 @@ def enroll_mode(b, inp, cloud):
     if not need_cloud(b, cloud):
         return
     print("\nEnrollment mode: tap 'Capture fingerprint' in the web app.")
-    print("Press LEFT on the switch or type q + Enter to leave.")
+    print("Press BACK or type q + Enter to leave.")
     next_poll = 0
     done = 0
     status = "Waiting for app"
@@ -184,7 +184,7 @@ def enroll_mode(b, inp, cloud):
         ev = inp.get()
         if ev and (ev == ("key", "left") or (ev[0] == "line" and ev[1] in ("q", "quit", "back"))):
             return
-        screen = ("ENROLL MODE", cloud.device_name or "", "", status, "", "Captured: {}".format(done), "LEFT = back")
+        screen = ("ENROLL MODE", cloud.device_name or "", "", status, "", "Captured: {}".format(done), "BACK = leave")
         if screen != shown:  # redraw only on change
             shown = screen
             b.show(*screen, invert_first=True, echo=False)

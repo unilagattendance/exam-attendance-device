@@ -64,7 +64,7 @@ if b.buttons:
                "Is COM wired to GND?".format(stuck))
     else:
         remaining = set(b.buttons)
-        print("Press each direction once:", sorted(remaining), "(20 s)")
+        print("Press each button once:", sorted(remaining), "(20 s)  [left = BACK, center = OK]")
         b.show("BUTTON TEST", "Press each:", " ".join(sorted(remaining)))
         deadline = time.ticks_add(time.ticks_ms(), 20000)
         while remaining and time.ticks_diff(deadline, time.ticks_ms()) > 0:

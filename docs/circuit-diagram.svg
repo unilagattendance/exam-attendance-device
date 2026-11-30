@@ -1,7 +1,7 @@
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1400 1060' width='1400' height='1060'>
 <rect width='1400' height='1060' fill='#ffffff'/>
 <text x='40' y='46' font-size='24' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>UNILAG Attendance System — device circuit diagram</text>
-<text x='40' y='72' font-size='14' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>Raspberry Pi Pico WH with AS608 fingerprint sensor, 1.3" OLED, status LEDs, buzzer and 5-way switch · pin map from firmware/config.py</text>
+<text x='40' y='72' font-size='14' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>Raspberry Pi Pico WH with AS608 fingerprint sensor, 1.3" OLED, status LEDs, buzzer and 4 push buttons · pin map from firmware/config.py</text>
 <rect x='580' y='150' width='240' height='707' rx='12' fill='#e8f5e9' stroke='#1b5e20' stroke-width='2'/>
 <rect x='672.0' y='132' width='56' height='26' rx='5' fill='#cfd8dc' stroke='#455a64' stroke-width='1.5'/>
 <text x='664.0' y='141' font-size='12' text-anchor='end' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>micro-USB</text>
@@ -49,8 +49,8 @@
 <text x='590' y='821.5' font-size='12' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>20  GP15</text>
 <line x1='820' y1='817' x2='850' y2='817' stroke='#1f2937' stroke-width='2'/>
 <text x='810' y='821.5' font-size='12' text-anchor='end' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>GP16  21</text>
-<line x1='820' y1='784' x2='850' y2='784' stroke='#1f2937' stroke-width='2'/>
-<text x='810' y='788.5' font-size='12' text-anchor='end' font-weight='700' fill='#1f2937' font-family='Consolas, Menlo, monospace'>GP17  22</text>
+<line x1='820' y1='784' x2='850' y2='784' stroke='#9ca3af' stroke-width='1.2'/>
+<text x='810' y='788.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GP17  22</text>
 <line x1='820' y1='751' x2='850' y2='751' stroke='#9ca3af' stroke-width='1.2'/>
 <text x='810' y='755.5' font-size='12' text-anchor='end' font-weight='400' fill='#9ca3af' font-family='Consolas, Menlo, monospace'>GND  23</text>
 <line x1='820' y1='718' x2='850' y2='718' stroke='#9ca3af' stroke-width='1.2'/>
@@ -132,24 +132,22 @@
 <polygon points='392,487 402,476.0 436.8,476.0 436.8,498.0 402,498.0' fill='#c62828' />
 <text x='419.4' y='491.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>3V3</text>
 <rect x='130' y='567' width='220' height='208' rx='10' fill='#f3f4f6' stroke='#1f2937' stroke-width='1.6'/>
-<text x='144' y='593' font-size='15' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>5-way navigation switch</text>
-<text x='144' y='612' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>internal pull-ups · press = LOW</text>
+<text x='144' y='593' font-size='15' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>4 push buttons</text>
+<text x='144' y='612' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>each to GND · internal pull-ups</text>
 <text x='340' y='623.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>UP</text>
 <path d='M350 619 L550 619' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
 <text x='340' y='656.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>DOWN</text>
 <path d='M350 652 L550 652' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
-<text x='340' y='689.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>LEFT</text>
+<text x='340' y='689.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>BACK</text>
 <path d='M350 685 L550 685' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
-<text x='340' y='722.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>RIGHT</text>
+<text x='340' y='722.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>OK</text>
 <path d='M350 718 L550 718' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
-<text x='340' y='755.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>COM</text>
+<text x='340' y='755.5' font-size='12.5' text-anchor='end' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>GND (all)</text>
 <path d='M350 751 L550 751' fill='none' stroke='#212121' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
 <text x='470' y='612' font-size='12' text-anchor='middle' font-weight='600' fill='#6a1b9a' font-family='Inter, Segoe UI, Arial, sans-serif'>UP → GP10 · DOWN → GP11</text>
-<text x='470' y='736' font-size='12' text-anchor='middle' font-weight='600' fill='#6a1b9a' font-family='Inter, Segoe UI, Arial, sans-serif'>LEFT → GP12 · RIGHT → GP13</text>
-<text x='142' y='689.5' font-size='12.5' text-anchor='start' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>MID</text>
-<path d='M130 685 L112 685' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
-<polygon points='112,685 102,674.0 59.6,674.0 59.6,696.0 102,696.0' fill='#6a1b9a' />
-<text x='80.8' y='689.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>GP17</text>
+<text x='470' y='736' font-size='12' text-anchor='middle' font-weight='600' fill='#6a1b9a' font-family='Inter, Segoe UI, Arial, sans-serif'>BACK → GP12 · OK → GP13</text>
+<text x='144' y='689.5' font-size='11.5' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>tactile switches:</text>
+<text x='144' y='710' font-size='11.5' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>use two diagonal legs</text>
 <path d='M550 784 L500 784' fill='none' stroke='#2e7d32' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
 <path d='M420 784 L430.0 784 L435.0 775 L445.0 793 L455.0 775 L465.0 793 L475.0 775 L485.0 793 L490.0 784 L500 784' fill='none' stroke='#2e7d32' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
 <text x='460.0' y='768' font-size='12' text-anchor='middle' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>330 Ω</text>
@@ -183,11 +181,8 @@
 <path d='M850 322 L890 322' fill='none' stroke='#c62828' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
 <polygon points='890,322 900,311.0 934.8,311.0 934.8,333.0 900,333.0' fill='#c62828' />
 <text x='917.4' y='326.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>3V3</text>
-<text x='890' y='356' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>3V3(OUT) powers the sensor, OLED and switch</text>
+<text x='890' y='356' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>3V3(OUT) powers the sensor and OLED</text>
 <text x='890' y='373' font-size='12' text-anchor='start' font-weight='400' fill='#6b7280' font-family='Inter, Segoe UI, Arial, sans-serif'>(about 300 mA available)</text>
-<path d='M850 784 L890 784' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
-<polygon points='890,784 900,773.0 957.6,773.0 957.6,795.0 900,795.0' fill='#6a1b9a' />
-<text x='928.8' y='788.5' font-size='12' text-anchor='middle' font-weight='700' fill='#ffffff' font-family='Inter, Segoe UI, Arial, sans-serif'>SW MID</text>
 <path d='M850 817 L890 817' fill='none' stroke='#ef6c00' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
 <path d='M890 817 L901.25 817 L906.875 808 L918.125 826 L929.375 808 L940.625 826 L951.875 808 L963.125 826 L968.75 817 L980 817' fill='none' stroke='#ef6c00' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>
 <text x='935.0' y='801' font-size='12' text-anchor='middle' font-weight='600' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'></text>
@@ -214,7 +209,7 @@
 <rect x='900' y='386' width='470' height='262' rx='10' fill='#fffbeb' stroke='#d97706' stroke-width='1.4'/>
 <text x='916' y='412' font-size='14' text-anchor='start' font-weight='700' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>Notes</text>
 <text x='916' y='437' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• All GPIO signals are 3.3 V. Never connect 5 V to a GPIO pin.</text>
-<text x='916' y='462' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• Net labels with the same name (3V3, GND, 5V, GP17) are connected.</text>
+<text x='916' y='462' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• Net labels with the same name (3V3, GND, 5V) are connected.</text>
 <text x='916' y='487' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• Dashed wires are only for 6-wire AS608 modules; to use TOUCH,</text>
 <text x='916' y='512' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>   set FP_TOUCH_PIN = 6 in config.py.</text>
 <text x='916' y='537' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>• Cross-over: sensor TX goes to Pico RX (GP5),</text>
@@ -229,7 +224,7 @@
 <path d='M370 980 L406 980' fill='none' stroke='#2e7d32' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round' stroke-dasharray="7 5"/>
 <text x='416' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>optional</text>
 <path d='M535 980 L571 980' fill='none' stroke='#6a1b9a' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
-<text x='581' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>switch</text>
+<text x='581' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>buttons</text>
 <path d='M700 980 L736 980' fill='none' stroke='#ef6c00' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>
 <text x='746' y='984.5' font-size='12.5' text-anchor='start' font-weight='400' fill='#1f2937' font-family='Inter, Segoe UI, Arial, sans-serif'>buzzer</text>
 <path d='M865 980 L901 980' fill='none' stroke='#c62828' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/>

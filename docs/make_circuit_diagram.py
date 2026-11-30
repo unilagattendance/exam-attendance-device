@@ -8,7 +8,7 @@ def ry(n): return 190 + (40 - n) * 33      # right pins 21..40, bottom to top
 LEFT = {1:'GP0',2:'GP1',3:'GND',4:'GP2',5:'GP3',6:'GP4',7:'GP5',8:'GND',9:'GP6',10:'GP7',11:'GP8',12:'GP9',13:'GND',14:'GP10',15:'GP11',16:'GP12',17:'GP13',18:'GND',19:'GP14',20:'GP15'}
 RIGHT = {21:'GP16',22:'GP17',23:'GND',24:'GP18',25:'GP19',26:'GP20',27:'GP21',28:'GND',29:'GP22',30:'RUN',31:'GP26',32:'GP27',33:'GND',34:'GP28',35:'ADC_VREF',36:'3V3(OUT)',37:'3V3_EN',38:'GND',39:'VSYS',40:'VBUS'}
 USED_L = {1,2,6,7,8,9,14,15,16,17,18,19,20}
-USED_R = {21,22,36,38,40}
+USED_R = {21,36,38,40}
 C = dict(i2c='#1565c0', uart='#2e7d32', touch='#2e7d32', sw='#6a1b9a', ledg='#2e7d32', ledr='#c62828', buz='#ef6c00', v3='#c62828', gnd='#212121', v5='#ad1457', ink='#1f2937', quiet='#6b7280', line='#9ca3af', box='#f3f4f6')
 out = []
 A = out.append
@@ -45,7 +45,7 @@ def resistor(x0, y, x1, label, color):
 A(f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>")
 A(f"<rect width='{W}' height='{H}' fill='#ffffff'/>")
 text(40, 46, 'UNILAG Attendance System — device circuit diagram', 24, weight='700')
-text(40, 72, 'Raspberry Pi Pico WH with AS608 fingerprint sensor, 1.3" OLED, status LEDs, buzzer and 5-way switch · pin map from firmware/config.py', 14, fill=C['quiet'])
+text(40, 72, 'Raspberry Pi Pico WH with AS608 fingerprint sensor, 1.3" OLED, status LEDs, buzzer and 4 push buttons · pin map from firmware/config.py', 14, fill=C['quiet'])
 
 # ---- Pico ----------------------------------------------------------------
 A(f"<rect x='{PX0}' y='150' width='{PX1-PX0}' height='{ly(20)-150+40}' rx='12' fill='#e8f5e9' stroke='#1b5e20' stroke-width='2'/>")
@@ -91,16 +91,15 @@ wire([(OX + 220, ly(9)), (LX, ly(9))], C['touch'], dash=True); text(470, ly(9) +
 wire([(OX + 220, ly(10)), (OX + 262, ly(10))], C['v3'], dash=True); tag(OX + 262, ly(10), '3V3', C['v3'])
 
 # ---- 5-way switch -----------------------------------------------------------
-SY = ly(14) - 52; box(OX, SY, 220, ly(18) - SY + 24, '5-way navigation switch', 'internal pull-ups · press = LOW')
-for (name, n) in [('UP', 14), ('DOWN', 15), ('LEFT', 16), ('RIGHT', 17), ('COM', 18)]:
+SY = ly(14) - 52; box(OX, SY, 220, ly(18) - SY + 24, '4 push buttons', 'each to GND · internal pull-ups')
+for (name, n) in [('UP', 14), ('DOWN', 15), ('BACK', 16), ('OK', 17), ('GND (all)', 18)]:
     pinlabel(OX + 210, ly(n), name)
-    wire([(OX + 220, ly(n)), (LX, ly(n))], C['gnd'] if name == 'COM' else C['sw'])
+    wire([(OX + 220, ly(n)), (LX, ly(n))], C['gnd'] if name.startswith('GND') else C['sw'])
 text(470, ly(14) - 7, 'UP → GP10 · DOWN → GP11', 12, 'middle', '600', C['sw'])
-text(470, ly(17) + 18, 'LEFT → GP12 · RIGHT → GP13', 12, 'middle', '600', C['sw'])
+text(470, ly(17) + 18, 'BACK → GP12 · OK → GP13', 12, 'middle', '600', C['sw'])
 # MID (centre) leaves from the left edge to a net label
-mid_y = ly(16)
-text(OX + 12, mid_y + 4.5, 'MID', 12.5, 'start', '600')
-wire([(OX, mid_y), (OX - 18, mid_y)], C['sw']); tag(OX - 18, mid_y, 'GP17', C['sw'], 'left')
+text(OX + 14, ly(16) + 4.5, 'tactile switches:', 11.5, 'start', fill=C['quiet'])
+text(OX + 14, ly(17) - 8, 'use two diagonal legs', 11.5, 'start', fill=C['quiet'])
 
 # ---- LEDs ---------------------------------------------------------------------
 def led(y, color, label, gp, above=True):
@@ -124,10 +123,9 @@ A(f"<rect x='0' y='0' width='0' height='0'/>")
 wire([(RX, ry(40)), (RX + 40, ry(40))], C['v5']); tag(RX + 40, ry(40), '5V (VBUS)', C['v5'])
 wire([(RX, ry(38)), (RX + 40, ry(38))], C['gnd']); tag(RX + 40, ry(38), 'GND', C['gnd'])
 wire([(RX, ry(36)), (RX + 40, ry(36))], C['v3']); tag(RX + 40, ry(36), '3V3', C['v3'])
-text(RX + 40, ry(36) + 34, '3V3(OUT) powers the sensor, OLED and switch', 12, fill=C['quiet'])
+text(RX + 40, ry(36) + 34, '3V3(OUT) powers the sensor and OLED', 12, fill=C['quiet'])
 text(RX + 40, ry(36) + 51, '(about 300 mA available)', 12, fill=C['quiet'])
-# GP17 <- switch MID
-wire([(RX, ry(22)), (RX + 40, ry(22))], C['sw']); tag(RX + 40, ry(22), 'SW MID', C['sw'])
+
 
 # ---- Buzzer driver on GP16 (pin 21) ---------------------------------------------------
 by = ry(21)
@@ -156,7 +154,7 @@ wire([(cx, by + 26), (cx, by + 62)], C['gnd']); tag(cx, by + 62, 'GND', C['gnd']
 NX, NY = 900, 196
 A(f"<rect x='{NX}' y='{NY+190}' width='470' height='262' rx='10' fill='#fffbeb' stroke='#d97706' stroke-width='1.4'/>")
 notes = ['Notes', '• All GPIO signals are 3.3 V. Never connect 5 V to a GPIO pin.',
-         '• Net labels with the same name (3V3, GND, 5V, GP17) are connected.',
+         '• Net labels with the same name (3V3, GND, 5V) are connected.',
          '• Dashed wires are only for 6-wire AS608 modules; to use TOUCH,',
          '   set FP_TOUCH_PIN = 6 in config.py.',
          '• Cross-over: sensor TX goes to Pico RX (GP5),',
@@ -168,7 +166,7 @@ for i, s in enumerate(notes):
     text(NX + 16, NY + 216 + i * 25, s, 14 if i == 0 else 12.5, weight='700' if i == 0 else '400')
 # ---- Legend ----------------------------------------------------------------------------
 LYY = 980
-for i, (lab, col, dash) in enumerate([('I2C (OLED)', C['i2c'], False), ('UART (sensor)', C['uart'], False), ('optional', C['touch'], True), ('switch', C['sw'], False), ('buzzer', C['buz'], False), ('3.3 V', C['v3'], False), ('5 V', C['v5'], False), ('ground', C['gnd'], False)]):
+for i, (lab, col, dash) in enumerate([('I2C (OLED)', C['i2c'], False), ('UART (sensor)', C['uart'], False), ('optional', C['touch'], True), ('buttons', C['sw'], False), ('buzzer', C['buz'], False), ('3.3 V', C['v3'], False), ('5 V', C['v5'], False), ('ground', C['gnd'], False)]):
     x = 40 + i * 165
     wire([(x, LYY), (x + 36, LYY)], col, dash)
     text(x + 46, LYY + 4.5, lab, 12.5)

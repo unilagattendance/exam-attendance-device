@@ -136,6 +136,13 @@ class App:
         self.fp.wait_for_removal(3000)
         return True
 
+    def leave(self):
+        """Back to the main menu; send anything not yet uploaded first."""
+        self.b.show("LEAVING", "ATTENDANCE", "", "Uploading...", echo=False)
+        self.sync(verbose=True)
+        print("Left attendance mode. The log is kept; choose 'Take attendance' to resume.")
+        return "quit"
+
     # ---- cloud sync ----------------------------------------------------
     def update_sync_line(self):
         if not self.cloud:
@@ -182,10 +189,10 @@ class App:
         print_help()
         while True:
             if self.shell() == "quit":
-                self.b.show("STOPPED")
-                return
+                return self.leave()
             if self.b.pressed() == "center":
-                self.menu()
+                if self.menu() == "quit":
+                    return self.leave()
                 self.idle_cache = None
             now = time.ticks_ms()
             if time.ticks_diff(now, self.next_scan) >= 0:
@@ -297,25 +304,30 @@ class App:
         return None
 
     def enter_pin(self):
+        """UP/DOWN change the digit, OK moves to the next digit (and enters
+        the PIN on the last one), BACK goes to the previous digit or cancels."""
         digits = [0] * len(config.ADMIN_PIN)
         pos = 0
+        last = len(digits) - 1
         while True:
             shown = " ".join(str(d) for d in digits)
             self.b.show("INVIGILATOR PIN", "", "  " + shown, "  " + "  " * pos + "^", "",
-                        "up/down change", "centre = OK", echo=False)
-            # (the OLED has room for the hints; the Shell does not need them)
+                        "UP/DOWN change", "OK = enter" if pos == last else "OK = next", echo=False)
             key = self.wait_button()
-            if key is None or key == "left" and pos == 0:
+            if key is None:
                 return False
             if key == "up":
                 digits[pos] = (digits[pos] + 1) % 10
             elif key == "down":
                 digits[pos] = (digits[pos] - 1) % 10
-            elif key == "right" and pos < len(digits) - 1:
-                pos += 1
             elif key == "left":
+                if pos == 0:
+                    return False
                 pos -= 1
-            elif key == "center":
+            elif key in ("center", "right"):
+                if pos < last:
+                    pos += 1
+                    continue
                 if "".join(str(d) for d in digits) == config.ADMIN_PIN:
                     return True
                 self.b.show("WRONG PIN")
@@ -328,7 +340,7 @@ class App:
         idx = 0
         while True:
             items = ["Status", "Late sign-in: " + ("ON" if self.s.late_ok else "OFF"),
-                     "Early sign-out", "Absent list", "End session", "Back"]
+                     "Early sign-out", "Absent list", "End session", "Exit attendance", "Back"]
             lines = ["MENU"] + [(">" if i == idx else " ") + it for i, it in enumerate(items)]
             self.b.show(*lines, invert_first=True, echo=False)
             key = self.wait_button()
@@ -353,8 +365,13 @@ class App:
                     return
                 elif choice == "Absent list":
                     self.absent_screen()
+                elif choice == "Exit attendance":
+                    self.b.show("EXIT TO MENU?", "", "Scans stop until", "you return.", "", "OK = yes", "BACK = no",
+                                invert_first=True)
+                    if self.wait_button() == "center":
+                        return "quit"
                 elif choice == "End session":
-                    self.b.show("END SESSION?", "", "centre = YES", "left = no", invert_first=True)
+                    self.b.show("END SESSION?", "", "OK = yes", "BACK = no", invert_first=True)
                     if self.wait_button() == "center":
                         self.end()
                         self.b.show(*self.status_lines(), invert_first=True)

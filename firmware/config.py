@@ -30,12 +30,14 @@ BUZZER_FREQ = 2700     # only used for passive buzzers
 
 # ---- 5-way navigation switch (common -> GND, internal pull-ups) ----------
 # Set a value to None for any direction you have not wired.
+# Four tactile push buttons, each between its GPIO and GND (pins 14-18 in a row).
+# Internal names: "center" = OK / select, "left" = BACK.
 BUTTONS = {
-    "up": 10,
-    "down": 11,
-    "left": 12,
-    "right": 13,
-    "center": 17,
+    "up": 10,        # UP    - GP10, physical pin 14
+    "down": 11,      # DOWN  - GP11, physical pin 15
+    "left": 12,      # BACK  - GP12, physical pin 16
+    "center": 13,    # OK    - GP13, physical pin 17
+    "right": None,   # not used with 4 buttons (a 5-way switch would use it)
 }
 
 # ---- Attendance rules -----------------------------------------------------
