@@ -258,6 +258,21 @@ class Cloud:
         self.last_sync = clock.now()
         return accepted, skipped
 
+    # ---- control from the web app ---------------------------------------------
+    def poll(self, state=None):
+        """Report what the device is doing; returns {'commands': [...],
+        'enroll_pending': bool, 'server_time': '...'}."""
+        return self.rpc("device_poll", state=state) or {}
+
+    def ack(self, command_id, ok, result=None):
+        return self.rpc("device_ack_command", command_id=command_id, ok=bool(ok), result=result)
+
+    def report_events(self, events):
+        """Send what the device's screen used to show (scan results, steps)."""
+        if events:
+            return self.rpc("device_report_events", events=events)
+        return 0
+
     # ---- enrollment requests from the web app ---------------------------------
     def next_job(self):
         return self.rpc("device_next_enroll_job")

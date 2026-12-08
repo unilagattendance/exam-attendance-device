@@ -1,4 +1,5 @@
-"""PC test for firmware/cloud.py and the device menu's enrollment handler.
+"""PC test for firmware/cloud.py, the device program (device_agent.py) and
+phone-controlled attendance (attendance.py).
 
 A fake server stands in for the Supabase device functions (same names,
 parameters and answers), and the simulated AS608 from test_as608_sim stands
@@ -64,6 +65,7 @@ class Server:
         self.jobs = [{"job_id": "job-1", "finger": "right_thumb", "matric": "CSC/2019/047", "surname": "Okafor", "other_names": "Ada"}]
         self.finished = {}
         self.fail_next = 0
+        self.commands, self.acks, self.events, self.state = [], [], [], None
 
     def templates(self):
         rows = []
@@ -98,6 +100,15 @@ class Server:
                     sk += 1; continue
                 self.attendance[key] = e["ts"]; ok += 1
             return 200, {"accepted": ok, "skipped": sk}
+        if fn == "device_poll":
+            if b.get("p_state") is not None:
+                self.state = b["p_state"]
+            cmds, self.commands = self.commands, []
+            return 200, {"commands": cmds, "enroll_pending": bool(self.jobs), "server_time": "2026-11-27 09:20:00"}
+        if fn == "device_ack_command":
+            self.acks.append((b["p_command_id"], b["p_ok"], b.get("p_result"))); return 200, None
+        if fn == "device_report_events":
+            self.events.extend(b["p_events"]); return 200, len(b["p_events"])
         if fn == "device_next_enroll_job":
             return 200, (self.jobs.pop(0) if self.jobs else None)
         if fn == "device_finish_enroll_job":
@@ -196,38 +207,40 @@ try:
 except C.CloudError as e:
     check("wrong token rejected", "invalid or inactive device token" in str(e))
 
-# ---- enrollment handler (menu.handle_job) with a fake board -------------------------------
+# ---- enrollment handler (device_agent.handle_job) with a fake board -------------------------------
 sys.modules["board"] = types.SimpleNamespace(Board=object)
-import menu
+import device_agent
 class FakeBoard:
     def __init__(self, fp): self.fp, self.screens, self.signals = fp, [], []
     def show(self, *lines, **kw): self.screens.append(lines)
     def signal_ok(self): self.signals.append("ok")
     def signal_error(self): self.signals.append("error")
     def signal_warn(self): self.signals.append("warn")
-menu.time.sleep = lambda s: None
+    def beep(self, *a, **k): pass
+device_agent.time.sleep = lambda s: None
 fb = FakeBoard(fp)
 job = c.next_job()
 sensor.script = [5, None, 5]           # place, remove, place again
-check("enroll job succeeds", menu.handle_job(fb, c, job, timeout_ms=300) is True)
+check("enroll job succeeds", device_agent.handle_job(fb, c, job, timeout_ms=300) is True)
 state, tpl = SERVER.finished["job-1"]
 check("template reached the server intact", state == "done" and tpl == sim.template_for(5) and len(tpl) == 512)
-check("device showed the student's name", any("OKAFOR A." in l for l in fb.screens[0]))
+steps = [e["title"] for e in SERVER.events if e.get("job_id") == "job-1"]
+check("app told each capture step", steps[:3] == ["Place the right thumb on the sensor", "Lift the finger", "Place the same finger again"])
 check("success signal", fb.signals[-1] == "ok")
 
 sensor.script = [5]                    # Okafor's finger again: already on the sensor from job-1
 job2 = {"job_id": "job-2", "finger": "left_thumb", "matric": "CSC/2019/048", "surname": "Usman", "other_names": "Fatima"}
-check("duplicate finger reported as failure", menu.handle_job(fb, c, job2, timeout_ms=300) is False)
+check("duplicate finger reported as failure", device_agent.handle_job(fb, c, job2, timeout_ms=300) is False)
 check("server told why", SERVER.finished["job-2"] == ("failed", "this finger is already registered on this device"))
 
 sensor.finger = None; sensor.script = []
 job3 = {"job_id": "job-3", "finger": "right_index", "matric": "CSC/2019/048", "surname": "Usman", "other_names": "Fatima"}
-check("no finger -> failure", menu.handle_job(fb, c, job3, timeout_ms=200) is False and SERVER.finished["job-3"][1] == "no finger was placed in time")
+check("no finger -> failure", device_agent.handle_job(fb, c, job3, timeout_ms=200) is False and SERVER.finished["job-3"][1] == "no finger was placed in time")
 
 SERVER.fail_next = 1                   # one flaky reply while sending the template
 sensor.script = [8, None, 8]
 job4 = {"job_id": "job-4", "finger": "right_thumb", "matric": "CSC/2019/049", "surname": "Eze", "other_names": "Chidi"}
-check("template upload retried after a flaky reply", menu.handle_job(fb, c, job4, timeout_ms=300) is True and SERVER.finished["job-4"][0] == "done")
+check("template upload retried after a flaky reply", device_agent.handle_job(fb, c, job4, timeout_ms=300) is True and SERVER.finished["job-4"][0] == "done")
 
 # ---- DNS problems right after joining Wi-Fi ---------------------------------------------------
 d = C.Cloud(log=lambda *a: None)
@@ -249,33 +262,50 @@ except C.CloudError as e:
     check("persistent DNS failure explained", "DNS lookup failed" in str(e))
 POST_FAILS["n"] = 0
 
-# ---- attendance mode: automatic upload and the sync line on the OLED ----------------------------
+# ---- phone-controlled attendance --------------------------------------------------------------
 import attendance
 fb.touch = None
+os.chdir(tempfile.mkdtemp())                     # a fresh log for this part
+sess = S.Session(data, min_signout_min=30, cutoff_min=30, early_min=60, repeat_s=10)
 app = attendance.App(fb, sess, c)
-sess.scan(2, 110, t0 + 50 * 60)          # a new event to upload
-app.update_sync_line()
-check("idle screen shows what is waiting", app.sync_line == "1 to upload")
-app.sync()
-check("auto upload empties the queue", c.pending(sess.log_path) == 0 and app.sync_line.startswith("Synced "))
-c.wlan.up = False
-c.connect = lambda timeout_s=20: False   # hall without signal
-sess._log({"ev": "out", "matric": "CSC/2019/046", "slot": 2, "score": 1, "t": t0 + 60 * 60})
-app.sync(verbose=True)
-check("offline: keeps working, shows Offline", app.sync_line == "Offline" and c.pending(sess.log_path) == 1)
-app.draw_idle()
-check("sync line on the OLED", "Offline" in fb.screens[-1])
+SERVER.events.clear()
+sess.scan(1, 120, t0)                            # Adeyemi in at 08:55
+app.show_result(sess.scan(1, 120, t0 + 75 * 60))   # Adeyemi out 75 min later
+app.flush_events()
+ev = SERVER.events[-1]
+check("scan result sent to the app", ev["title"].startswith("SIGNED OUT") and ev["matric"] == "CSC/2019/045" and ev["session_id"] == sess.id)
+check("event carries device time", ev["device_time"].startswith("2026"))
 
-# ---- local test sessions (enroll_local.py) are never uploaded ----------------------------------------
-check("cloud session id recognised", C.is_cloud_session(SERVER.session["id"]))
-check("local session id recognised", not C.is_cloud_session("TEST101_20261120"))
-local = dict(data, session=dict(data["session"], id="TEST101_20261120"))
-lsess = S.Session(local, min_signout_min=30, cutoff_min=30, early_min=60, repeat_s=10)
-lapp = attendance.App(fb, lsess, c)
-before = SERVER.calls.count("device_upload_attendance")
-lapp.sync(verbose=True)
-check("local session not uploaded, clear status", lapp.sync_line == "Local session" and SERVER.calls.count("device_upload_attendance") == before)
-check("q leaves attendance", lapp.command("q") == "quit")
+SERVER.commands = [{"id": "c1", "command": "allow_late"}, {"id": "c2", "command": "allow_early_out"}]
+check("talk() applies app commands", app.talk() is None and sess.late_ok and sess.early_out_next)
+check("commands acknowledged", [a[0] for a in SERVER.acks[-2:]] == ["c1", "c2"] and all(a[1] for a in SERVER.acks[-2:]))
+app.talk()                                       # next check-in reports the new state
+check("device state reported", SERVER.state["mode"] == "attendance" and SERVER.state["late_ok"] is True and SERVER.state["expected"] == 3)
+check("app sees the late sign-in notice", any(e["title"] == "LATE SIGN-IN ALLOWED" for e in SERVER.events))
+SERVER.commands = [{"id": "c3", "command": "end_session"}]
+app.talk()
+check("end_session from the app", sess.ended and SERVER.acks[-1][:2] == ("c3", True))
+SERVER.commands = [{"id": "c4", "command": "start_session", "session_id": "99999999-8888-7777-6666-555555555555"}]
+check("start another session -> switch", app.talk() == ("switch", "99999999-8888-7777-6666-555555555555"))
+SERVER.commands = [{"id": "c5", "command": "stop"}]
+check("stop from the app", app.talk() == "stop")
+
+c.wlan.up = False
+c.connect = lambda timeout_s=20: False          # hall without signal
+n_before = len(SERVER.events)
+app.next_connect = 0
+app.show_result(sess.scan(0, 120, t0 + 200 * 60))
+check("offline: results kept for later", app.talk() is None and len(app.events) >= 1 and len(SERVER.events) == n_before)
+c.connect = lambda timeout_s=20: True; c.wlan.up = True
+app.flush_events()
+check("back online: queued results delivered", len(app.events) == 0 and len(SERVER.events) > n_before)
+
+# ---- the device program: loading a session on command ----------------------------------------------
+ok, msg = device_agent.start_session(fb, c, SERVER.session["id"])
+check("start_session downloads and reports", ok and msg.startswith("3 students, 3 fingerprints") and device_agent.load_state()["mode"] == "attendance")
+check("loading progress shown in the app", any(e["title"] == "LOADING SESSION" and "Fingerprints" in e["detail"] for e in SERVER.events))
+device_agent.save_state("idle")
+check("idle state reports sensor count", device_agent.idle_state(fb)["fingerprints_on_sensor"] >= 3)
 
 print("\n{} failure(s)".format(failed))
 sys.exit(1 if failed else 0)

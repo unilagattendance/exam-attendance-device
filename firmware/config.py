@@ -13,6 +13,7 @@ FP_TOUCH_PIN = None    # GPIO of the sensor TOUCH/WAK wire (e.g. 6), or None if 
 FP_TOUCH_ACTIVE_HIGH = True
 
 # ---- 0.96" SSD1306 OLED (I2C) ---------------------------------------------
+OLED_ENABLED = False   # no screen: results are shown in the web app
 I2C_ID = 0
 I2C_SDA_PIN = 0        # GP0 (physical pin 1)
 I2C_SCL_PIN = 1        # GP1 (physical pin 2)
@@ -30,15 +31,8 @@ BUZZER_FREQ = 2700     # only used for passive buzzers
 
 # ---- 5-way navigation switch (common -> GND, internal pull-ups) ----------
 # Set a value to None for any direction you have not wired.
-# Four tactile push buttons, each between its GPIO and GND (pins 14-18 in a row).
-# Internal names: "center" = OK / select, "left" = BACK.
-BUTTONS = {
-    "up": 10,        # UP    - GP10, physical pin 14
-    "down": 11,      # DOWN  - GP11, physical pin 15
-    "left": 12,      # BACK  - GP12, physical pin 16
-    "center": 13,    # OK    - GP13, physical pin 17
-    "right": None,   # not used with 4 buttons (a 5-way switch would use it)
-}
+# No buttons: the device is controlled from the web app.
+BUTTONS = {}
 
 # ---- Attendance rules -----------------------------------------------------
 MIN_SIGNOUT_MINUTES = 30     # students cannot sign out sooner than this
@@ -59,5 +53,6 @@ UTC_OFFSET_HOURS = 1         # Nigeria (WAT); used when the time comes from the 
 # goes in wifi_config.py, which never leaves the Pico.
 SUPABASE_URL = "https://bajdrtscfhdzherpbskn.supabase.co"
 SUPABASE_KEY = "sb_publishable_vo4RvDFmhhmqxsUVCq4PUg_6u0kRBeT"
-UPLOAD_EVERY_S = 120         # attendance upload interval while a session runs
+UPLOAD_EVERY_S = 20          # attendance upload interval while a session runs
+POLL_EVERY_S = 2             # how often the device checks for commands from the app
 ENROLL_POLL_S = 2            # how often enrollment mode asks for new requests

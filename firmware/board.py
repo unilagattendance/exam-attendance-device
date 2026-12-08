@@ -43,6 +43,8 @@ class Board:
                        timeout=200_000)
         self.oled = None
         try:
+            if not getattr(config, "OLED_ENABLED", True):
+                raise RuntimeError("OLED disabled in config")
             from ssd1306 import SSD1306_I2C
             self.oled = SSD1306_I2C(config.OLED_WIDTH, config.OLED_HEIGHT,
                                     self.i2c, addr=config.OLED_ADDR)

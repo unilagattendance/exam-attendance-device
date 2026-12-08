@@ -21,10 +21,11 @@ def ask(question):
 print("\n=== Attendance device hardware test ===\n")
 b = Board()
 
-# ---- 1. I2C scan + OLED ---------------------------------------------------
-found = b.i2c.scan()
-print("I2C devices found:", [hex(a) for a in found])
-if config.OLED_ADDR not in found:
+# ---- 1. I2C scan + OLED (skipped: the device has no screen) ----------------
+found = b.i2c.scan() if getattr(config, "OLED_ENABLED", True) else None
+if found is None:
+    print("(no screen fitted - OLED test skipped)")
+elif config.OLED_ADDR not in found:
     hint = "nothing at 0x{:02X}. Check SDA=GP{}, SCL=GP{}, VCC, GND".format(
         config.OLED_ADDR, config.I2C_SDA_PIN, config.I2C_SCL_PIN)
     if found:

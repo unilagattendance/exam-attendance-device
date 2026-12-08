@@ -23,10 +23,15 @@ http://localhost:8080.
 
 - **Home**: sessions today and the next 7 days.
 - **Students**: search; register/edit with phone-camera photo (resized to ~50 KB),
-  courses and consent; **Capture fingerprint** sends a request to the chosen
-  device and shows its progress until the template is saved.
-- **Sessions**: schedule exams/lectures; live view (refreshes every 10 s) with
-  photos, in/out times, late/early flags; **Download CSV** opens in Excel.
+  courses (levels 100-900) and consent; **Capture fingerprint** sends a request
+  to the chosen device and shows each step ("Place the same finger again")
+  until the template is saved.
+- **Sessions**: schedule exams/lectures. On a session page the **Fingerprint
+  device** panel shows the device (ready / taking attendance / offline) and
+  sends it commands: Start on device, Allow late sign-in, Allow one early
+  sign-out, Upload now, Stop device, End session. Below it, each scan appears
+  live (what the device's screen used to show) with the student's photo; the
+  attendance list refreshes every 5 s; **Download CSV** opens in Excel.
 - **Courses**: list (admins add/delete).
 - **Admin**: approve staff (pending → invigilator/admin); register devices
   (the token is shown once) and enable/disable them.

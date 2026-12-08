@@ -14,6 +14,7 @@ const FINGERS = [
   ["right_ring", "Right ring"], ["left_ring", "Left ring"],
   ["right_little", "Right little"], ["left_little", "Left little"],
 ];
+const LEVELS = [100, 200, 300, 400, 500, 600, 700, 800, 900];  // 700-900: master's and doctorate
 const fingerName = (f) => (FINGERS.find((x) => x[0] === f) || [f, f])[1];
 
 const state = { session: null, profile: null, recovering: false };
@@ -370,7 +371,7 @@ async function viewStudentForm(id) {
       h("div", {}, h("label", {}, "Department"), h("input", { name: "department", value: s.department || "" })),
       h("div", {}, h("label", {}, "Level"), h("select", { name: "level" },
         h("option", { value: "" }, "—"),
-        [100, 200, 300, 400, 500, 600, 700].map((l) => h("option", { value: l, selected: s.level === l }, `${l}`))))),
+        LEVELS.map((l) => h("option", { value: l, selected: s.level === l }, `${l}`))))),
     h("div", { class: "grid2" },
       h("div", {}, h("label", {}, "Email (optional)"), h("input", { name: "email", type: "email", value: s.email || "" })),
       h("div", {}, h("label", {}, "Phone (optional)"), h("input", { name: "phone", type: "tel", value: s.phone || "" }))),
@@ -441,7 +442,7 @@ async function saveStudent(form, existing, newPhoto, registered) {
 async function viewStudent(id) {
   const [{ data: s, error }, { data: devices, error: e2 }] = await Promise.all([
     sb.from("students").select("*, course_registrations(courses(code, title)), fingerprints(id, finger, created_at)").eq("id", id).single(),
-    sb.from("devices").select("id, name, active, last_seen_at").eq("active", true).order("name"),
+    sb.from("devices").select("id, name, active, last_seen_at, state").eq("active", true).order("name"),
   ]);
   if (error) throw error;
   if (e2) throw e2;
@@ -490,6 +491,41 @@ async function viewStudent(id) {
   );
 }
 
+// Replace an element's children, skipping empty (null/false) entries;
+// the browser's own replaceChildren would print them as the word "null".
+const setKids = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
+
+// ---------------------------------------------------------------- the device
+// The device has no screen or buttons: the app sends it commands and shows
+// what it reports (state + events).
+const isOnline = (d) => !!(d && d.last_seen_at && Date.now() - Date.parse(d.last_seen_at) < 20000);
+function deviceLine(d) {
+  if (!d) return "no device";
+  const st = d.state || {};
+  if (!isOnline(d)) return d.last_seen_at ? "offline · last seen " + fmtDateTime(d.last_seen_at) : "offline · never connected";
+  if (st.mode === "attendance") return "online · taking attendance for " + (st.course || "a session");
+  return "online · ready";
+}
+
+async function sendCommand(deviceId, command, sessionId = null, waitMs = 20000) {
+  const { data, error } = await sb.from("device_commands")
+    .insert({ device_id: deviceId, command, session_id: sessionId }).select("id").single();
+  if (error) throw error;
+  const until = Date.now() + waitMs;
+  while (Date.now() < until) {
+    await new Promise((r) => setTimeout(r, 1200));
+    const { data: c } = await sb.from("device_commands").select("status, result").eq("id", data.id).single();
+    if (c && (c.status === "done" || c.status === "failed")) return c;
+  }
+  await sb.from("device_commands").update({ status: "cancelled" }).eq("id", data.id).eq("status", "pending");
+  return { status: "timeout", result: "the device did not respond - check it is switched on and has Wi-Fi" };
+}
+
+// How each kind of scan result is coloured.
+const EVENT_STYLE = { in: "ok", late_in: "ok", out: "ok", repeat: "info", info: "info",
+  already_in: "warn", already_out: "warn", early_out: "warn", too_early: "warn", scan_failed: "warn",
+  late: "err", closed: "err", not_registered: "err", not_recognised: "err", error: "err" };
+
 // Ask a device to capture a finger, then follow the request until it finishes.
 function captureBox(student, devices, enrolled) {
   const box = h("div", {});
@@ -501,7 +537,7 @@ function captureBox(student, devices, enrolled) {
     box.append(h("div", { class: "notice warn" }, isAdmin() ? "No devices registered yet. Add one under Admin → Devices." : "No devices registered yet. Ask an admin to add one."));
     return box;
   }
-  const deviceSel = h("select", {}, devices.map((d) => h("option", { value: d.id, selected: d.id === localStorage.getItem("lastDevice") }, d.name)));
+  const deviceSel = h("select", {}, devices.map((d) => h("option", { value: d.id, selected: d.id === localStorage.getItem("lastDevice") }, `${d.name} (${isOnline(d) ? (d.state?.mode === "attendance" ? "busy" : "ready") : "offline"})`)));
   const nextFinger = FINGERS.find(([f]) => !enrolled.has(f))?.[0] || "right_thumb";
   const fingerSel = h("select", {}, FINGERS.map(([f, label]) => h("option", { value: f, selected: f === nextFinger }, label + (enrolled.has(f) ? " (replace)" : ""))));
   const status = h("div", {});
@@ -525,7 +561,10 @@ function captureBox(student, devices, enrolled) {
     if (error) { stop(); return fail(error); }
     jobId = data.id;
     startedAt = Date.now();
-    say("info", h("span", { class: "spinner" }), " Sent to the device. Make sure it is switched on and in enrollment mode…",
+    const d = devices.find((x) => x.id === deviceSel.value);
+    const hint = !isOnline(d) ? " The device looks offline - switch it on and check its Wi-Fi."
+      : d.state?.mode === "attendance" ? " The device is taking attendance; open that session and press Stop device first." : "";
+    say("info", h("span", { class: "spinner" }), " Sent to the device. Waiting for it to pick up the request…" + hint,
       h("div", { class: "actions" }, h("button", { class: "secondary small", onclick: cancel }, "Cancel")));
     poll = setInterval(check, 1500);
   }
@@ -534,7 +573,10 @@ function captureBox(student, devices, enrolled) {
     const { data, error } = await sb.from("enroll_jobs").select("status, error").eq("id", jobId).single();
     if (error) return;
     if (data.status === "in_progress") {
-      say("info", h("span", { class: "spinner" }), ` The device is ready: ${student.surname.toUpperCase()} should place their ${fingerName(fingerSel.value).toLowerCase()} on the sensor, lift it, and place it again.`);
+      const { data: ev } = await sb.from("device_events").select("title").eq("job_id", jobId).order("id", { ascending: false }).limit(1);
+      const step = ev && ev[0] ? ev[0].title : `Place the ${fingerName(fingerSel.value).toLowerCase()} on the sensor`;
+      say("info", h("div", { class: "step-big" }, h("span", { class: "spinner" }), " ", step),
+        h("div", { class: "small" }, `${student.surname.toUpperCase()}: place the ${fingerName(fingerSel.value).toLowerCase()} on the sensor, lift it, and place it again when asked.`));
     } else if (data.status === "done") {
       stop();
       say("ok", "✅ Fingerprint saved.");
@@ -547,7 +589,7 @@ function captureBox(student, devices, enrolled) {
       say("warn", "Cancelled.");
     } else if (Date.now() - startedAt > 120000) {
       await cancel();
-      say("warn", "The device did not respond within 2 minutes. Check it is on, connected to Wi-Fi and in enrollment mode, then try again.");
+      say("warn", "The device did not respond within 2 minutes. Check it is switched on, has Wi-Fi and is not taking attendance, then try again.");
     }
   }
 
@@ -582,7 +624,7 @@ async function viewCourses() {
       h("div", {}, h("label", {}, "Title"), h("input", { name: "title", required: true, placeholder: "Data Structures" }))),
     h("div", { class: "grid2" },
       h("div", {}, h("label", {}, "Department"), h("input", { name: "department" })),
-      h("div", {}, h("label", {}, "Level"), h("select", { name: "level" }, h("option", { value: "" }, "—"), [100, 200, 300, 400, 500, 600, 700].map((l) => h("option", { value: l }, l))))),
+      h("div", {}, h("label", {}, "Level"), h("select", { name: "level" }, h("option", { value: "" }, "—"), LEVELS.map((l) => h("option", { value: l }, l))))),
     h("div", { class: "actions" }, h("button", { type: "submit" }, "Add course")),
   ) : null;
 
@@ -671,6 +713,9 @@ async function viewSession(id) {
   let rows = [];
 
   const statsBox = h("div", { class: "stats" });
+  const devicePanel = h("div", { class: "card" });
+  const scanPanel = h("div", {});
+  let devices = [], device = null, lastEventId = -1;
   const tabs = h("div", { class: "tabs" });
   const listBox = h("div", { class: "card" }, h("p", { class: "muted" }, "Loading…"));
   const updated = h("span", { class: "small muted" });
@@ -718,6 +763,106 @@ async function viewSession(id) {
     draw();
   }
 
+  // ---- the fingerprint device: status and controls
+  async function loadDevice() {
+    let q = sb.from("devices").select("id, name, active, last_seen_at, state");
+    q = se.device_id ? q.eq("id", se.device_id) : q.eq("active", true).order("name");
+    const { data } = await q;
+    devices = data || [];
+    const want = se.device_id || (device && device.id) || localStorage.getItem("lastDevice");
+    device = devices.find((d) => d.id === want) || devices[0] || null;
+    drawDevice();
+  }
+
+  function drawDevice() {
+    const head = (extra) => h("div", { class: "row wrap" }, h("h2", { class: "grow", style: "margin:0" }, "Fingerprint device"), extra);
+    if (!device) {
+      setKids(devicePanel, head(null), h("p", { class: "muted" }, isAdmin() ? "No device registered. Add one under Admin → Devices." : "No device registered yet."));
+      return;
+    }
+    const st = device.state || {};
+    const online = isOnline(device);
+    const running = online && st.mode === "attendance" && st.session_id === id;
+    const elsewhere = online && st.mode === "attendance" && st.session_id !== id;
+    const picker = !se.device_id && devices.length > 1 ? h("select", { style: "width:auto", onchange: (e) => {
+      localStorage.setItem("lastDevice", e.target.value); device = devices.find((d) => d.id === e.target.value); drawDevice();
+    } }, devices.map((d) => h("option", { value: d.id, selected: d.id === device.id }, d.name))) : null;
+    const btn = (label, cmd, opts = {}) => h("button", { class: (opts.cls ?? "secondary") + " small", disabled: !online, onclick: async (e) => {
+      if (opts.confirm && !confirm(opts.confirm)) return;
+      await busy(e.target, async () => {
+        const r = await sendCommand(device.id, cmd, cmd === "start_session" ? id : null, cmd === "start_session" ? 180000 : 25000);
+        if (r.status === "done") toast(label + (r.result ? ": " + r.result : " - done"));
+        else toast(label + ": " + (r.result || r.status), true);
+        if (opts.after && r.status === "done") await opts.after(r);
+        await loadDevice();
+        await load();
+      });
+    } }, label);
+    setKids(devicePanel, 
+      head(picker),
+      h("div", { class: "row wrap", style: "margin-top:0.5rem;gap:0.5rem" },
+        h("span", { class: "badge " + (running ? "green" : online ? (elsewhere ? "amber" : "") : "grey") },
+          running ? "taking attendance" : online ? (elsewhere ? "busy" : "ready") : "offline"),
+        h("span", { class: "small muted" }, `${device.name} · ${deviceLine(device)}`)),
+      !online ? h("div", { class: "notice warn" }, "Switch the device on and make sure it has Wi-Fi. It shows as ready here within a few seconds.") : null,
+      elsewhere ? h("div", { class: "notice warn" }, `The device is taking attendance for ${st.course}. Starting here switches it to this session.`) : null,
+      running && st.ended ? h("div", { class: "notice info" }, "Session ended on the device: scans are no longer accepted. Press Stop device to free it.") : null,
+      running && (st.late_ok || st.early_next || st.pending_upload) ? h("div", { class: "small", style: "margin-top:0.5rem" },
+        st.late_ok ? h("div", {}, "• Late sign-in is allowed.") : null,
+        st.early_next ? h("div", {}, "• The next student who scans may sign out early.") : null,
+        st.pending_upload ? h("div", {}, `• ${st.pending_upload} record(s) waiting to upload.`) : null) : null,
+      h("div", { class: "actions" },
+        !running && se.status !== "closed" ? btn("Start on device", "start_session", { cls: "" }) : null,
+        running && !st.ended ? btn(st.late_ok ? "Block late sign-in" : "Allow late sign-in", st.late_ok ? "block_late" : "allow_late") : null,
+        running && isExam && !st.ended ? btn("Allow one early sign-out", "allow_early_out") : null,
+        running ? btn("Upload now", "sync") : null,
+        running ? btn("Stop device", "stop", { confirm: "Stop taking attendance on the device? All records are kept, and you can start it again." }) : null,
+        running && !st.ended ? btn("End session", "end_session", { cls: "danger",
+          confirm: "End the session? The device will accept no more sign-ins or sign-outs.",
+          after: async () => { await sb.from("attendance_sessions").update({ status: "closed" }).eq("id", id); } }) : null),
+    );
+  }
+
+  // ---- live scan results (what the device's screen used to show)
+  async function loadEvents() {
+    const { data } = await sb.from("device_events").select("id, kind, matric, title, detail, device_time, created_at")
+      .eq("session_id", id).order("id", { ascending: false }).limit(12);
+    if (!data) return;
+    const top = data[0] ? data[0].id : 0;
+    if (top === lastEventId) return;
+    const isNew = lastEventId >= 0 && top !== lastEventId;
+    lastEventId = top;
+    drawEvents(data, isNew);
+  }
+
+  function drawEvents(evs, isNew) {
+    if (!evs.length) {
+      setKids(scanPanel, h("div", { class: "card muted small" }, "Scan results appear here as students use the device."));
+      return;
+    }
+    const who = (m) => rows.find((r) => r.matric_no === m);
+    const when = (e) => e.device_time ? e.device_time.slice(11, 16) : fmtTime(e.created_at);
+    const latest = evs[0], r = latest.matric && who(latest.matric);
+    setKids(scanPanel, 
+      h("div", { class: "scan-latest notice " + (EVENT_STYLE[latest.kind] || "info") + (isNew ? " flash" : "") },
+        r ? avatar(r, r._url, true) : null,
+        h("div", { class: "grow" },
+          h("div", { class: "scan-title" }, latest.title || ""),
+          r ? h("div", { class: "scan-name" }, fullName(r)) : null,
+          r ? h("div", { class: "mono" }, r.matric_no) : latest.matric ? h("div", { class: "mono" }, latest.matric) : null,
+          latest.detail ? h("div", {}, latest.detail) : null,
+          h("div", { class: "small muted" }, "at " + when(latest)))),
+      evs.length > 1 ? h("div", { class: "card" }, h("h2", { style: "margin-top:0" }, "Recent scans"),
+        h("ul", { class: "list" }, evs.slice(1).map((e) => {
+          const p = e.matric && who(e.matric);
+          return h("li", {},
+            h("span", { class: "badge " + ({ ok: "green", warn: "amber", err: "red" }[EVENT_STYLE[e.kind]] || "") }, when(e)),
+            h("div", { class: "grow" }, h("div", { class: "title ellipsis" }, e.title || ""),
+              h("div", { class: "small muted ellipsis" }, [p ? fullName(p) : e.matric, e.detail].filter(Boolean).join(" · "))));
+        }))) : null,
+    );
+  }
+
   function exportCsv() {
     const head = ["Matric number", "Surname", "Other names", "Status", "Signed in", "Signed out", "Minutes", "Late sign-in", "Early sign-out"];
     const lines = rows.map((r) => [r.matric_no, r.surname, r.other_names, r.status.replace("_", " "),
@@ -757,11 +902,19 @@ async function viewSession(id) {
             location.hash = "#/sessions";
           });
         } }, "Delete") : null)),
+    devicePanel, scanPanel,
     statsBox, h("div", { class: "row" }, tabs, h("span", { class: "right" }, updated)), listBox,
   );
   await load();
-  const timer = setInterval(load, 10000);  // live view: refresh every 10 s
-  cleanups.push(() => clearInterval(timer));
+  await Promise.all([loadDevice(), loadEvents()]);
+  let ticking = false;
+  const fast = setInterval(async () => {          // device + scans: every 2 s
+    if (ticking) return;
+    ticking = true;
+    try { await Promise.all([loadDevice(), loadEvents()]); } finally { ticking = false; }
+  }, 2000);
+  const slow = setInterval(load, 5000);          // attendance list: every 5 s
+  cleanups.push(() => { clearInterval(fast); clearInterval(slow); });
 }
 
 // ---------------------------------------------------------------- admin
@@ -769,7 +922,7 @@ async function viewAdmin() {
   if (!isAdmin()) { location.hash = "#/"; return; }
   const [{ data: staff, error }, { data: devices, error: e2 }] = await Promise.all([
     sb.from("profiles").select("id, full_name, email, role, created_at").order("created_at"),
-    sb.from("devices").select("id, name, active, last_seen_at, created_at").order("name"),
+    sb.from("devices").select("id, name, active, last_seen_at, created_at, state").order("name"),
   ]);
   if (error) throw error;
   if (e2) throw e2;
@@ -816,7 +969,7 @@ async function viewAdmin() {
     deviceList.replaceChildren(...(list.length ? list.map((d) => h("li", {},
       h("div", { class: "grow" },
         h("div", { class: "title" }, d.name),
-        h("div", { class: "small muted" }, d.last_seen_at ? "Last online " + fmtDateTime(d.last_seen_at) : "Never connected yet")),
+        h("div", { class: "small muted" }, deviceLine(d))),
       h("span", { class: "badge " + (d.active ? "green" : "grey") }, d.active ? "active" : "disabled"),
       h("button", { class: "secondary small", onclick: async (e) => {
         await busy(e.target, async () => {
@@ -828,7 +981,7 @@ async function viewAdmin() {
     )) : [h("li", { class: "muted" }, "No devices yet.")]));
   }
   async function refreshDevices() {
-    const { data, error } = await sb.from("devices").select("id, name, active, last_seen_at, created_at").order("name");
+    const { data, error } = await sb.from("devices").select("id, name, active, last_seen_at, created_at, state").order("name");
     if (error) return fail(error);
     drawDevices(data);
   }

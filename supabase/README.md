@@ -11,6 +11,8 @@ connector) to rebuild the database in a new project.
 | `..._device_api.sql` | Functions the Pico calls, and `admin_create_device` |
 | `..._grants.sql` | Table access for logged-in staff |
 | `..._tighten.sql` | Advisor fixes: device functions for devices only, indexes |
+| `..._profile_email.sql` | Staff email on profiles (for approving accounts) |
+| `..._phone_control.sql` | Phone-only control: `device_commands`, `device_events`, `devices.state`, and the device functions below |
 
 ## Tables
 
@@ -23,6 +25,8 @@ connector) to rebuild the database in a new project.
 | `attendance` | Sign-in/out times per student per session, late/early flags, match scores |
 | `devices` | Attendance devices; only a SHA-256 hash of each device's token is stored |
 | `enroll_jobs` | "Capture this student's finger" requests from the phone to a device |
+| `device_commands` | Commands from the app: start_session, stop, allow_late, block_late, allow_early_out, end_session, sync |
+| `device_events` | What the device reports: each scan's result, capture steps, loading progress (shown live in the app) |
 | `profiles` | Staff accounts and their role |
 
 ## Who can do what
@@ -68,3 +72,6 @@ turn off "Allow new users to sign up" once your staff accounts exist.
 | `device_upload_attendance` | `{"p_token","p_session_id","p_events":[log lines]}` | `{"accepted","skipped"}`; safe to resend |
 | `device_next_enroll_job` | `{"p_token"}` | Next enroll request, or `null` |
 | `device_finish_enroll_job` | `{"p_token","p_job_id","p_template"}` or `"p_error"` | `"done"` / `"failed"` |
+| `device_poll` | `{"p_token","p_state"}` | New commands, `enroll_pending`, server time; saves the device's state; expires commands older than 10 min |
+| `device_ack_command` | `{"p_token","p_command_id","p_ok","p_result"}` | — |
+| `device_report_events` | `{"p_token","p_events":[{kind,title,detail,matric,session_id,job_id,device_time}]}` | number stored (max 50 per call) |

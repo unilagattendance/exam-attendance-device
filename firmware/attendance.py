@@ -1,14 +1,15 @@
-# attendance.py - exam / lecture attendance mode.
+# attendance.py - attendance mode for a device with no screen or buttons.
 #
-# Students scan once to sign in and again to sign out (exams). The OLED
-# shows name + initials, matric number and time; LEDs and buzzer signal the
-# result. Invigilator controls: press CENTER on the 5-way switch (PIN
-# protected), or type commands in the Thonny Shell (type "help").
+# Students scan once to sign in and again to sign out (exams). Every result
+# that used to appear on the device's screen is sent to the web app as an
+# event (shown live on the session page); the LEDs and buzzer, if fitted,
+# give the student an immediate signal. Invigilator controls come from the
+# web app as commands: allow late sign-in, allow one early sign-out, end
+# the session, stop, upload now.
 #
-# Needs session.json on the Pico - create it with enroll_local.py.
-# Normally started from the device menu (menu.py), which also passes the
-# cloud link so attendance uploads by itself. Running this file directly
-# works offline.
+# The rules and the power-cut-safe log are unchanged (session.py), so the
+# device keeps working, and keeps every record, if the signal drops; the app
+# catches up when it returns.
 
 import sys
 import time
@@ -20,7 +21,8 @@ import names
 import session as S
 import as608
 from as608 import FingerprintError
-from board import Board
+
+EVENT_QUEUE_MAX = 60
 
 
 def short(st):
@@ -32,95 +34,96 @@ class App:
         self.b = board
         self.s = sess
         self.cloud = cloud
-        self.next_sync = time.ticks_add(time.ticks_ms(), 15000)
-        self.next_connect = 0
-        self.sync_line = "Offline" if cloud else ""
         self.fp = board.fp
-        self.idle_cache = None
-        self.result_until = 0
         self.next_scan = 0
+        self.next_poll = 0
+        self.next_sync = time.ticks_add(time.ticks_ms(), 5000)
+        self.next_connect = 0
+        self.events = []          # waiting to be sent to the app
         self.buf = ""
-        self.poll = select.poll()
-        self.poll.register(sys.stdin, select.POLLIN)
+        self.stdin = select.poll()
+        self.stdin.register(sys.stdin, select.POLLIN)
+        self.online_session = False
+        if cloud:
+            from cloud import is_cloud_session
+            self.online_session = is_cloud_session(sess.id)
 
     # ==================================================================
-    # Screens
+    # What the screen used to show -> events for the app
     # ==================================================================
-    def count_line(self):
+    def counts(self):
         s = self.s
-        if s.type == "exam":
-            return "In {} Out {}/{}".format(s.present_count(), s.out_count(), len(s.students))
-        return "Present {}/{}".format(s.signed_in_count(), len(s.students))
+        return {"expected": len(s.students), "signed_in": s.signed_in_count(),
+                "present": s.present_count(), "out": s.out_count(), "absent": len(s.absent())}
 
-    def draw_idle(self):
-        s, now = self.s, clock.now()
-        head = "{:<10}{:>6}".format(s.course[:10], clock.hm(now))
-        lines = (head, "{} {}".format(s.type.upper(), s.venue)[:16], self.count_line(),
-                 s.phase(now)[:16], self.sync_line[:16], "", "  PLACE FINGER")
-        if lines != self.idle_cache:  # only redraw (and print) when something changed
-            self.idle_cache = lines
-            self.b.show(*lines, invert_first=True, echo=False)
-
-    def show(self, *lines):
-        self.idle_cache = None
-        self.b.show(*lines, invert_first=True)
+    def emit(self, kind, title, detail="", st=None):
+        """Record one result. Printed for Thonny, queued for the web app."""
+        matric = st["matric"] if st else None
+        line = title + (" | " + short(st) + " " + matric if st else "") + (" | " + detail if detail else "")
+        print(line)
+        if not self.cloud:
+            return
+        self.events.append({"kind": kind, "title": title, "detail": detail, "matric": matric,
+                            "session_id": self.s.id if self.online_session else "",
+                            "device_time": clock.stamp(clock.now())})
+        del self.events[:-EVENT_QUEUE_MAX]
 
     def show_result(self, r):
         b, s = self.b, self.s
-        st, rec = r.student, r.record
-        k = r.kind
+        st, rec, k = r.student, r.record, r.kind
         if k == S.IN:
-            self.show(("LATE IN    " if r.late else "SIGNED IN  ") + clock.hm(rec[0]),
-                      short(st), st["matric"], "", self.count_line())
+            self.emit("late_in" if r.late else "in",
+                      ("LATE IN " if r.late else "SIGNED IN ") + clock.hm(rec[0]), "", st)
             b.signal_ok()
         elif k == S.OUT:
-            self.show("SIGNED OUT " + clock.hm(rec[1]), short(st), st["matric"], "",
-                      "Duration " + clock.duration(rec[1] - rec[0]), self.count_line())
+            early = " (early, allowed)" if rec[1] - rec[0] < s.min_signout else ""
+            self.emit("out", "SIGNED OUT " + clock.hm(rec[1]),
+                      "Duration " + clock.duration(rec[1] - rec[0]) + early, st)
             b.signal_ok()
         elif k == S.REPEAT:
             if rec[1] is None:
-                self.show("ALREADY IN " + clock.hm(rec[0]), short(st), st["matric"])
+                self.emit("repeat", "ALREADY IN since " + clock.hm(rec[0]), "", st)
             else:
-                self.show("ALREADY OUT", "at " + clock.hm(rec[1]), short(st), st["matric"])
+                self.emit("repeat", "ALREADY OUT at " + clock.hm(rec[1]), "", st)
         elif k == S.ALREADY_IN:
-            self.show("ALREADY PRESENT", short(st), st["matric"], "", "Since " + clock.hm(rec[0]))
+            self.emit("already_in", "ALREADY PRESENT", "Since " + clock.hm(rec[0]), st)
             b.signal_warn()
         elif k == S.ALREADY_OUT:
-            self.show("ALREADY OUT", "at " + clock.hm(rec[1]), short(st), st["matric"])
+            self.emit("already_out", "ALREADY SIGNED OUT", "At " + clock.hm(rec[1]), st)
             b.signal_warn()
         elif k == S.EARLY_OUT:
-            self.show("TOO EARLY", "TO SIGN OUT", short(st), st["matric"], "",
-                      "Wait {} min".format(r.minutes))
+            self.emit("early_out", "TOO EARLY TO SIGN OUT",
+                      "Wait {} min (or allow early sign-out)".format(r.minutes), st)
             b.signal_warn()
         elif k == S.LATE:
-            self.show("SIGN-IN CLOSED", short(st), st["matric"], "", "See invigilator")
+            self.emit("late", "SIGN-IN CLOSED", "Cut-off was " + clock.hm(s.cutoff) + " - allow late sign-in to admit", st)
             b.signal_error()
         elif k == S.TOO_EARLY:
-            self.show("NOT OPEN YET", short(st), "", "Opens " + clock.hm(s.opens),
-                      "in {} min".format(r.minutes))
+            self.emit("too_early", "NOT OPEN YET",
+                      "Sign-in opens at {} (in {} min)".format(clock.hm(s.opens), r.minutes), st)
             b.signal_warn()
         elif k == S.CLOSED:
-            self.show("SESSION ENDED", short(st), st["matric"])
+            self.emit("closed", "SESSION ENDED", "", st)
             b.signal_error()
         elif k == S.NOT_REGISTERED:
-            self.show("NOT REGISTERED", "for this " + s.type, "", "See invigilator")
+            self.emit("not_registered", "NOT REGISTERED", "Fingerprint known, but not on this session's list")
             b.signal_error()
 
     # ==================================================================
     # Scanning
     # ==================================================================
     def scan_once(self):
-        """Returns True if a finger was handled (a result is on screen)."""
+        """Returns True if a finger was handled."""
         if self.b.touch is not None and not self.b.finger_touching():
             return False
         try:
             found = self.fp.identify()
         except FingerprintError as e:
             if e.code == as608.NOT_FOUND:
-                self.show("NOT RECOGNISED", "", "Try again or", "see invigilator")
+                self.emit("not_recognised", "NOT RECOGNISED", "Try again, finger flat and centred")
                 self.b.signal_error()
             else:
-                self.show("SCAN FAILED", "", "Place finger", "flat and still")
+                self.emit("scan_failed", "SCAN FAILED", "Place the finger flat and still")
                 self.b.signal_warn()
             self.fp.wait_for_removal(3000)
             return True
@@ -128,124 +131,167 @@ class App:
             return False
         slot, score = found
         if score < config.MIN_MATCH_SCORE:
-            self.show("NOT RECOGNISED", "", "Try again or", "see invigilator")
+            self.emit("not_recognised", "NOT RECOGNISED", "Match too weak - try again")
             self.b.signal_error()
         else:
             self.show_result(self.s.scan(slot, score, clock.now()))
-            self.update_sync_line()
         self.fp.wait_for_removal(3000)
         return True
 
-    def leave(self):
-        """Back to the main menu; send anything not yet uploaded first."""
-        self.b.show("LEAVING", "ATTENDANCE", "", "Uploading...", echo=False)
-        self.sync(verbose=True)
-        print("Left attendance mode. The log is kept; choose 'Take attendance' to resume.")
-        return "quit"
+    # ==================================================================
+    # Talking to the app
+    # ==================================================================
+    def state(self):
+        s = self.s
+        st = {"mode": "attendance", "session_id": s.id, "course": s.course, "type": s.type,
+              "late_ok": s.late_ok, "early_next": s.early_out_next, "ended": s.ended,
+              "pending_upload": self.cloud.pending(s.log_path) if self.cloud else 0,
+              "clock": clock.stamp(clock.now())}
+        st.update(self.counts())
+        return st
 
-    # ---- cloud sync ----------------------------------------------------
-    def update_sync_line(self):
-        if not self.cloud:
+    def ensure_online(self, force=False):
+        if self.cloud.connected():
+            return True
+        if not force and time.ticks_diff(time.ticks_ms(), self.next_connect) < 0:
+            return False
+        self.next_connect = time.ticks_add(time.ticks_ms(), 60000)   # retry once a minute
+        return self.cloud.connect(timeout_s=8)
+
+    def flush_events(self):
+        if not (self.cloud and self.events and self.cloud.connected()):
             return
-        waiting = self.cloud.pending(self.s.log_path)
-        if waiting:
-            self.sync_line = "{} to upload".format(waiting)
-        elif self.cloud.last_sync:
-            self.sync_line = "Synced " + clock.hm(self.cloud.last_sync)
-        else:
-            self.sync_line = "Up to date"
+        batch = self.events[:20]
+        try:
+            self.cloud.report_events(batch)
+            del self.events[:len(batch)]
+        except Exception as e:
+            print("Could not send scan results yet:", e)
 
     def sync(self, verbose=False):
         """Upload new log lines. Never raises: the device keeps working offline."""
         if not self.cloud:
             if verbose:
                 print("No cloud link (wifi_config.py missing?)")
-            return
-        from cloud import is_cloud_session
-        if not is_cloud_session(self.s.id):
-            self.sync_line = "Local session"
+            return False
+        if not self.online_session:
             if verbose:
-                print("This is a local test session (made with enroll_local.py), so it")
-                print("cannot be uploaded. Use 'Download session' in the menu for real sessions.")
-            return
-        if not self.cloud.connected():
-            if time.ticks_diff(time.ticks_ms(), self.next_connect) < 0 and not verbose:
-                return
-            self.next_connect = time.ticks_add(time.ticks_ms(), 300000)  # retry every 5 min
-            if not self.cloud.connect(timeout_s=8):
-                self.sync_line = "Offline"
-                return
+                print("Local test session - not uploaded.")
+            return False
+        if not self.ensure_online(force=verbose):
+            return False
         try:
             accepted, skipped = self.cloud.upload_log(self.s.id, self.s.log_path)
             if verbose or accepted or skipped:
                 print("Uploaded: {} accepted, {} skipped".format(accepted, skipped))
+            return True
         except Exception as e:
             print("Upload failed (will retry):", e)
-            self.sync_line = "Upload failed"
-            return
-        self.update_sync_line()
+            return False
 
+    def handle_command(self, cmd):
+        """Carry out one command from the app. Returns (ok, result, action)
+        where action is None, 'stop' or ('switch', session_id)."""
+        c = cmd.get("command")
+        s = self.s
+        if c == "allow_late":
+            s.late_ok = True
+            self.emit("info", "LATE SIGN-IN ALLOWED", "Students may sign in after the cut-off")
+            return True, "late sign-in allowed", None
+        if c == "block_late":
+            s.late_ok = False
+            self.emit("info", "LATE SIGN-IN BLOCKED")
+            return True, "late sign-in blocked", None
+        if c == "allow_early_out":
+            s.early_out_next = True
+            self.emit("info", "EARLY SIGN-OUT ALLOWED", "The next student who scans may sign out")
+            return True, "next student may sign out early", None
+        if c == "end_session":
+            s.end_session(clock.now())
+            self.emit("info", "SESSION ENDED", "Scans are no longer accepted")
+            self.sync()
+            return True, "session ended", None
+        if c == "sync":
+            ok = self.sync(verbose=True)
+            return ok, "uploaded" if ok else "upload failed", None
+        if c == "stop":
+            self.emit("info", "STOPPED", "Device left attendance mode")
+            return True, "stopped", "stop"
+        if c == "start_session":
+            if cmd.get("session_id") == s.id:
+                return True, "already running this session", None
+            return True, "switching session", ("switch", cmd.get("session_id"))
+        return False, "unknown command", None
+
+    def talk(self):
+        """One round with the server: send results, upload, take commands.
+        Returns an action from handle_command, or None."""
+        if not self.cloud or not self.ensure_online():
+            return None
+        self.flush_events()
+        if time.ticks_diff(time.ticks_ms(), self.next_sync) >= 0:
+            self.next_sync = time.ticks_add(time.ticks_ms(), config.UPLOAD_EVERY_S * 1000)
+            self.sync()
+        try:
+            reply = self.cloud.poll(self.state())
+        except Exception as e:
+            print("Could not reach the server:", e)
+            return None
+        action = None
+        for cmd in reply.get("commands", []):
+            ok, result, act = self.handle_command(cmd)
+            try:
+                self.cloud.ack(cmd["id"], ok, result)
+            except Exception as e:
+                print("Could not confirm command:", e)
+            if act:
+                action = act
+                break           # stop / switch: leave the rest for the next mode
+        self.flush_events()
+        return action
+
+    # ==================================================================
+    # Main loop
+    # ==================================================================
     def run(self):
+        """Returns 'stop', ('switch', session_id) or 'quit' (typed in Thonny)."""
         print_help()
+        self.emit("info", "READY", "{} {} - scanning".format(self.s.course, self.s.type))
         while True:
             if self.shell() == "quit":
-                return self.leave()
-            if self.b.pressed() == "center":
-                if self.menu() == "quit":
-                    return self.leave()
-                self.idle_cache = None
+                self.sync(verbose=True)
+                return "quit"
             now = time.ticks_ms()
             if time.ticks_diff(now, self.next_scan) >= 0:
                 self.next_scan = time.ticks_add(now, config.SCAN_POLL_MS)
                 if self.scan_once():
-                    self.result_until = time.ticks_add(time.ticks_ms(), config.RESULT_SCREEN_MS)
-            if self.result_until and time.ticks_diff(time.ticks_ms(), self.result_until) >= 0:
-                self.result_until = 0
-            if not self.result_until:
-                if self.cloud and time.ticks_diff(time.ticks_ms(), self.next_sync) >= 0:
-                    self.next_sync = time.ticks_add(time.ticks_ms(), config.UPLOAD_EVERY_S * 1000)
-                    self.sync()
-                self.draw_idle()
+                    self.flush_events()             # the app sees it within a second
+                    self.next_sync = time.ticks_ms()  # and the attendance list right after
+                    self.next_poll = 0
+            if self.cloud and time.ticks_diff(time.ticks_ms(), self.next_poll) >= 0:
+                self.next_poll = time.ticks_add(time.ticks_ms(), config.POLL_EVERY_S * 1000)
+                action = self.talk()
+                if action:
+                    self.sync(verbose=True)
+                    return action
             time.sleep_ms(10)
 
     # ==================================================================
-    # Invigilator actions (shared by the button menu and the Shell)
+    # Thonny Shell commands (for testing with a laptop; not needed in use)
     # ==================================================================
     def status_lines(self):
-        s, now = self.s, clock.now()
-        return ["STATUS " + clock.hm(now),
-                "Expected {}".format(len(s.students)),
-                "Signed in {}".format(s.signed_in_count()),
-                "Signed out {}".format(s.out_count()) if s.type == "exam" else "",
-                "Absent {}".format(len(s.absent())),
-                "Start " + clock.hm(s.start),
-                "Cut-off " + clock.hm(s.cutoff),
-                "Late OK" if s.late_ok else ""]
+        s, c = self.s, self.counts()
+        return ["Session {} {} at {}".format(s.course, s.type, clock.hm(s.start)),
+                "Expected {expected}, signed in {signed_in}, out {out}, absent {absent}".format(**c),
+                "Cut-off " + clock.hm(s.cutoff) + (" (late sign-in allowed)" if s.late_ok else "")]
 
-    def toggle_late(self):
-        self.s.late_ok = not self.s.late_ok
-        return "Late sign-in " + ("ALLOWED" if self.s.late_ok else "BLOCKED")
-
-    def allow_early_out(self):
-        self.s.early_out_next = True
-        return "Next scan may sign out early"
-
-    def end(self):
-        self.s.end_session(clock.now())
-        self.sync(verbose=True)
-        return "Session ended"
-
-    # ==================================================================
-    # Thonny Shell commands
-    # ==================================================================
     def shell(self):
-        while self.poll.poll(0):
+        while self.stdin.poll(0):
             ch = sys.stdin.read(1)
             if ch in "\r\n":
                 cmd, self.buf = self.buf.strip().lower(), ""
-                if cmd:
-                    if self.command(cmd) == "quit":
-                        return "quit"
+                if cmd and self.command(cmd) == "quit":
+                    return "quit"
             else:
                 self.buf += ch
         return None
@@ -256,27 +302,23 @@ class App:
             print_help()
         elif cmd == "status":
             for line in self.status_lines():
-                if line:
-                    print(" ", line)
+                print(" ", line)
         elif cmd in ("absent", "present"):
-            if cmd == "absent":
-                rows = [(st, None) for st in s.absent()]
-            else:
-                rows = [(st, s.records[st["matric"]]) for st in s.students if st["matric"] in s.records]
+            rows = [(st, None) for st in s.absent()] if cmd == "absent" else \
+                [(st, s.records[st["matric"]]) for st in s.students if st["matric"] in s.records]
             print("{} {}:".format(len(rows), "signed in (incl. signed out)" if cmd == "present" else cmd))
             for st, rec in rows:
-                times = ""
-                if rec:
-                    times = "in " + clock.hm(rec[0]) + ("  out " + clock.hm(rec[1]) if rec[1] else "")
+                times = ("in " + clock.hm(rec[0]) + ("  out " + clock.hm(rec[1]) if rec[1] else "")) if rec else ""
                 print("  {:14} {:24} {}".format(st["matric"], st["surname"].upper() + " " + st["other_names"], times))
         elif cmd == "late":
-            print(self.toggle_late())
+            self.handle_command({"command": "block_late" if s.late_ok else "allow_late"})
         elif cmd == "early":
-            print(self.allow_early_out())
+            self.handle_command({"command": "allow_early_out"})
         elif cmd == "end":
-            print(self.end())
+            self.handle_command({"command": "end_session"})
         elif cmd == "sync":
             self.sync(verbose=True)
+            self.flush_events()
         elif cmd == "log":
             try:
                 with open(s.log_path) as f:
@@ -287,180 +329,17 @@ class App:
             return "quit"
         else:
             print("Unknown command. Type: help")
-        self.idle_cache = None
         return None
-
-    # ==================================================================
-    # 5-way button menu
-    # ==================================================================
-    def wait_button(self, timeout_ms=30000):
-        deadline = time.ticks_add(time.ticks_ms(), timeout_ms)
-        while time.ticks_diff(deadline, time.ticks_ms()) > 0:
-            name = self.b.pressed()
-            if name:
-                self.b.beep(15)
-                return name
-            time.sleep_ms(10)
-        return None
-
-    def enter_pin(self):
-        """UP/DOWN change the digit, OK moves to the next digit (and enters
-        the PIN on the last one), BACK goes to the previous digit or cancels."""
-        digits = [0] * len(config.ADMIN_PIN)
-        pos = 0
-        last = len(digits) - 1
-        while True:
-            shown = " ".join(str(d) for d in digits)
-            self.b.show("INVIGILATOR PIN", "", "  " + shown, "  " + "  " * pos + "^", "",
-                        "UP/DOWN change", "OK = enter" if pos == last else "OK = next", echo=False)
-            key = self.wait_button()
-            if key is None:
-                return False
-            if key == "up":
-                digits[pos] = (digits[pos] + 1) % 10
-            elif key == "down":
-                digits[pos] = (digits[pos] - 1) % 10
-            elif key == "left":
-                if pos == 0:
-                    return False
-                pos -= 1
-            elif key in ("center", "right"):
-                if pos < last:
-                    pos += 1
-                    continue
-                if "".join(str(d) for d in digits) == config.ADMIN_PIN:
-                    return True
-                self.b.show("WRONG PIN")
-                self.b.signal_error()
-                return False
-
-    def menu(self):
-        if not self.enter_pin():
-            return
-        idx = 0
-        while True:
-            items = ["Status", "Late sign-in: " + ("ON" if self.s.late_ok else "OFF"),
-                     "Early sign-out", "Absent list", "End session", "Exit attendance", "Back"]
-            lines = ["MENU"] + [(">" if i == idx else " ") + it for i, it in enumerate(items)]
-            self.b.show(*lines, invert_first=True, echo=False)
-            key = self.wait_button()
-            if key in (None, "left"):
-                return
-            if key == "up":
-                idx = (idx - 1) % len(items)
-            elif key == "down":
-                idx = (idx + 1) % len(items)
-            elif key in ("center", "right"):
-                choice = items[idx]
-                if choice == "Status":
-                    self.b.show(*self.status_lines(), invert_first=True)
-                    self.wait_button()
-                elif choice.startswith("Late"):
-                    self.b.show("LATE SIGN-IN", "", self.toggle_late()[13:])
-                    time.sleep_ms(1200)
-                elif choice == "Early sign-out":
-                    self.allow_early_out()
-                    self.b.show("EARLY SIGN-OUT", "", "Next student", "may sign out", "now")
-                    time.sleep_ms(1500)
-                    return
-                elif choice == "Absent list":
-                    self.absent_screen()
-                elif choice == "Exit attendance":
-                    self.b.show("EXIT TO MENU?", "", "Scans stop until", "you return.", "", "OK = yes", "BACK = no",
-                                invert_first=True)
-                    if self.wait_button() == "center":
-                        return "quit"
-                elif choice == "End session":
-                    self.b.show("END SESSION?", "", "OK = yes", "BACK = no", invert_first=True)
-                    if self.wait_button() == "center":
-                        self.end()
-                        self.b.show(*self.status_lines(), invert_first=True)
-                        self.wait_button(10000)
-                        return
-                else:
-                    return
-
-    def absent_screen(self):
-        rows = [short(st) for st in self.s.absent()] or ["(nobody absent)"]
-        top = 0
-        while True:
-            self.b.show("ABSENT {}".format(len(self.s.absent())), *rows[top:top + 7],
-                        invert_first=True, echo=False)
-            key = self.wait_button()
-            if key == "down" and top + 7 < len(rows):
-                top += 1
-            elif key == "up" and top > 0:
-                top -= 1
-            elif key in (None, "left", "center"):
-                return
 
 
 def print_help():
-    print("Shell commands: status | present | absent | late (toggle late sign-in)")
-    print("                early (allow next early sign-out) | end | sync | log | quit (or q)")
+    print("Controlled from the web app. Thonny commands for testing:")
+    print("  status | present | absent | late | early | end | sync | log | quit")
 
 
-def ensure_clock(b, cloud=None):
-    if clock.is_set():
-        return True
-    if cloud:
-        try:
-            b.show("SETTING CLOCK", "from server...")
-            if cloud.connect():
-                cloud.sync_clock()
-                return True
-        except Exception as e:
-            print("Clock from server failed:", e)
-    try:
-        from wifi_config import WIFI_NETWORKS
-    except ImportError:
-        WIFI_NETWORKS = []
-    if WIFI_NETWORKS:
-        b.show("SETTING CLOCK", "via Wi-Fi...")
-        if clock.sync_from_internet(WIFI_NETWORKS, config.UTC_OFFSET_HOURS):
-            return True
-    b.show("CLOCK NOT SET", "", "Connect to", "Thonny or add", "wifi_config.py")
-    print("The clock is not set. Either connect the Pico to Thonny (it sets the")
-    print("clock automatically), or create wifi_config.py with your hotspot so the")
-    print("device can get the time from the internet.")
-    b.signal_error()
-    return False
-
-
-def run(b=None, cloud=None):
-    if b is None:
-        b = Board()
-        b.show("STARTING...")
-        if b.start_sensor() is None:
-            b.show("SENSOR ERROR", "", "Check wiring")
-            print("Sensor error:", b.errors.get("sensor"))
-            b.signal_error()
-            return
-    if not ensure_clock(b, cloud):
-        return
-    try:
-        data = S.load_data()
-    except OSError:
-        b.show("NO SESSION", "", "Download one", "from the menu")
-        print("No session.json on the Pico. Download a session from the menu (menu.py),")
-        print("or create a test one with enroll_local.py.")
-        b.signal_error()
-        return
-    s = S.Session(data, min_signout_min=config.MIN_SIGNOUT_MINUTES,
-                  cutoff_min=config.SIGNIN_CUTOFF_MINUTES,
-                  early_min=config.EARLY_SIGNIN_MINUTES,
-                  repeat_s=config.REPEAT_SCAN_SECONDS)
-    now = clock.now()
-    print("Session {} ({} {}) at {} - {} students, {} already signed in".format(
-        s.id, s.course, s.type, clock.stamp(s.start), len(s.students), s.signed_in_count()))
-    print("Clock:", clock.stamp(now))
-    if clock.date_str(now) != s.info["date"]:
-        print("WARNING: today is {} but the session is on {}".format(clock.date_str(now), s.info["date"]))
-        b.show("WARNING", "Session date is", s.info["date"], "Today is", clock.date_str(now))
-        b.signal_warn()
-        time.sleep(3)
-    App(b, s, cloud).run()
-
-
-if __name__ == "__main__":
-    run()
+def load_session():
+    data = S.load_data()
+    return S.Session(data, min_signout_min=config.MIN_SIGNOUT_MINUTES,
+                     cutoff_min=config.SIGNIN_CUTOFF_MINUTES,
+                     early_min=config.EARLY_SIGNIN_MINUTES,
+                     repeat_s=config.REPEAT_SCAN_SECONDS)

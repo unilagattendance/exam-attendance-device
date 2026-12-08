@@ -143,3 +143,12 @@ button:disabled { opacity: 0.5; cursor: default; }
   vertical-align: -0.15em;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* live scan display on the session page */
+.scan-latest { display: flex; gap: 1rem; align-items: center; padding: 1rem 1.1rem; margin: 0 0 0.8rem; }
+.scan-latest .avatar.big { width: 96px; height: 96px; }
+.scan-title { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.01em; }
+.scan-name { font-size: 1.1rem; font-weight: 700; color: #111827; margin-top: 0.15rem; }
+.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { from { box-shadow: 0 0 0 6px rgba(31, 78, 121, 0.35); } to { box-shadow: 0 0 0 0 rgba(31, 78, 121, 0); } }
+.step-big { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.4rem; }
