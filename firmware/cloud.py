@@ -30,6 +30,17 @@ class CloudError(Exception):
     pass
 
 
+def _ranges(nums):
+    """[3, 4, 5, 9] -> [(3, 3), (9, 1)]: runs of consecutive slots."""
+    out = []
+    for n in sorted(nums):
+        if out and n == out[-1][0] + out[-1][1]:
+            out[-1] = (out[-1][0], out[-1][1] + 1)
+        else:
+            out.append((n, 1))
+    return out
+
+
 def is_cloud_session(session_id):
     """Sessions downloaded from the web app have a UUID id
     (8-4-4-4-12 hex digits). Local test sessions from enroll_local.py do not."""
@@ -174,9 +185,8 @@ class Cloud:
         total = int(data.get("templates_total") or 0)
         if fp.capacity and total > fp.capacity:
             raise CloudError("session has %d templates; sensor holds %d" % (total, fp.capacity))
-        code = self._sensor_step(fp, "emptying the sensor", fp.empty_library)
-        if code != 0:
-            raise CloudError("could not empty the sensor library (code %d)" % code)
+        # No full erase (it can keep the sensor busy for many seconds): each new
+        # fingerprint overwrites its slot, and leftover slots are deleted after.
 
         slots = {}
         slot = 0
@@ -200,6 +210,12 @@ class Cloud:
             offset += len(page)
             if progress:
                 progress(offset, total)
+
+        leftovers = [u for u in self._sensor_step(fp, "checking the sensor's slots", fp.used_slots) if u >= slot]
+        for start, count in _ranges(leftovers):
+            code = self._sensor_step(fp, "clearing old fingerprints", lambda: fp.delete(start, count))
+            if code != 0:
+                raise CloudError("could not clear old fingerprints (code %d)" % code)
 
         students = []
         for st in data["students"]:

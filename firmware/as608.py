@@ -226,17 +226,15 @@ class AS608:
         """Recover after the sensor stopped answering mid-transfer: give it
         time to finish or give up on what it was receiving, drop anything
         half-read, then check it answers again. Returns True if it does."""
-        _sleep_ms(300)
-        self._flush_input()
-        try:
-            return self.verify_password()
-        except FingerprintError:
-            _sleep_ms(1000)
+        for wait in (300, 1000, 2000, 4000, 8000):   # up to ~15 s for a busy sensor
+            _sleep_ms(wait)
             self._flush_input()
             try:
-                return self.verify_password()
+                if self.verify_password():
+                    return True
             except FingerprintError:
-                return False
+                pass
+        return False
 
     # ===================================================================
     # Setup / information

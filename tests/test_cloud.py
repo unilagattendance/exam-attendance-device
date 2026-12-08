@@ -161,7 +161,7 @@ n_students, n_tpl = c.download_session(fp, SERVER.session["id"], progress=lambda
 data = S.load_data()
 by = {s["matric"]: s["slots"] for s in data["students"]}
 check("download counts", (n_students, n_tpl) == (3, 3))
-check("old sensor contents cleared", 7 not in sensor.library)
+check("old sensor contents cleared (no full erase)", 7 not in sensor.library)
 check("templates stored in order", sensor.library == {0: tpl_for(1), 1: tpl_for(2), 2: tpl_for(3)})
 check("slot map in session.json", by == {"CSC/2019/045": [0, 1], "CSC/2019/046": [2], "CSC/2019/047": []})
 check("paged download with progress", steps == [(2, 3), (3, 3)])
@@ -261,6 +261,19 @@ try:
 except C.CloudError as e:
     check("persistent DNS failure explained", "DNS lookup failed" in str(e))
 POST_FAILS["n"] = 0
+
+# ---- no full erase; leftovers removed in ranges -----------------------------------------------------
+import cloud as _c
+check("slot ranges", _c._ranges([9, 3, 4, 5, 12, 13]) == [(3, 3), (9, 1), (12, 2)])
+s3 = sim.FakeSensor(); fp3 = AS608(s3, timeout_ms=100); fp3.begin()
+for k in (0, 1, 2, 3, 4, 8, 9): s3.library[k] = tpl_for(50 + k)
+seen = []
+o3 = s3._command
+def spy(p): seen.append(p[0]); o3(p)
+s3._command = spy
+c.download_session(fp3, SERVER.session["id"])
+check("download never sends the slow 'empty library'", 0x0D not in seen)
+check("only the session's fingerprints remain", sorted(s3.library) == [0, 1, 2] and s3.library[0] == tpl_for(1))
 
 # ---- the sensor goes quiet during a download ------------------------------------------------------
 s2 = sim.FakeSensor(); fp2 = AS608(s2, timeout_ms=100); fp2.begin()
