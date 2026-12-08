@@ -262,6 +262,25 @@ except C.CloudError as e:
     check("persistent DNS failure explained", "DNS lookup failed" in str(e))
 POST_FAILS["n"] = 0
 
+# ---- the sensor goes quiet during a download ------------------------------------------------------
+s2 = sim.FakeSensor(); fp2 = AS608(s2, timeout_ms=100); fp2.begin()
+orig = s2._command
+drop = {"store": 1}
+def flaky(p):
+    if p[0] == 0x06 and drop["store"] > 0:   # swallow one "store template" reply
+        drop["store"] -= 1
+        return
+    orig(p)
+s2._command = flaky
+check("download recovers when the sensor misses one reply",
+      c.download_session(fp2, SERVER.session["id"])[1] == 3 and len(s2.library) == 3)
+drop["store"] = 99                           # sensor never answers again
+s2.library.clear()
+try:
+    c.download_session(fp2, SERVER.session["id"]); check("persistent sensor failure named", False)
+except C.CloudError as e:
+    check("persistent sensor failure named", "loading fingerprint 1 of 3" in str(e) and "store template" in str(e))
+
 # ---- phone-controlled attendance --------------------------------------------------------------
 import attendance
 fb.touch = None

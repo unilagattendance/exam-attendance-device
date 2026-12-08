@@ -121,6 +121,14 @@ _MESSAGES = {
 
 _PACKET_SIZES = (32, 64, 128, 256)
 
+_COMMAND_NAMES = {
+    _GEN_IMG: "take image", _IMG2TZ: "read features", _MATCH: "match", _SEARCH: "search",
+    _REG_MODEL: "combine scans", _STORE: "store template", _LOAD_CHAR: "load template",
+    _UP_CHAR: "send template to Pico", _DOWN_CHAR: "receive template", _DELETE: "delete",
+    _EMPTY: "empty library", _SET_SYS_PARA: "set parameter", _READ_SYS_PARA: "read parameters",
+    _VERIFY_PWD: "verify password", _TEMPLATE_NUM: "count templates", _READ_INDEX: "read index",
+}
+
 
 def message(code):
     return _MESSAGES.get(code, "unknown code 0x{:02X}".format(code))
@@ -205,10 +213,30 @@ class AS608:
         """Send a command packet, return (confirmation_code, rest_of_reply)."""
         self._flush_input()
         self._write_packet(PID_COMMAND, payload)
-        pid, data = self._read_packet(timeout_ms)
+        try:
+            pid, data = self._read_packet(timeout_ms)
+        except FingerprintError as e:
+            # Name the command, so an error says which step failed.
+            raise FingerprintError(e.code, _COMMAND_NAMES.get(payload[0], "command 0x%02X" % payload[0]))
         if pid != PID_ACK or not data:
-            raise FingerprintError(ERR_BAD_PACKET, "ack")
+            raise FingerprintError(ERR_BAD_PACKET, _COMMAND_NAMES.get(payload[0], "ack"))
         return data[0], data[1:]
+
+    def resync(self):
+        """Recover after the sensor stopped answering mid-transfer: give it
+        time to finish or give up on what it was receiving, drop anything
+        half-read, then check it answers again. Returns True if it does."""
+        _sleep_ms(300)
+        self._flush_input()
+        try:
+            return self.verify_password()
+        except FingerprintError:
+            _sleep_ms(1000)
+            self._flush_input()
+            try:
+                return self.verify_password()
+            except FingerprintError:
+                return False
 
     # ===================================================================
     # Setup / information

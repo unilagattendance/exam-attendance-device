@@ -174,7 +174,7 @@ class Cloud:
         total = int(data.get("templates_total") or 0)
         if fp.capacity and total > fp.capacity:
             raise CloudError("session has %d templates; sensor holds %d" % (total, fp.capacity))
-        code = fp.empty_library()
+        code = self._sensor_step(fp, "emptying the sensor", fp.empty_library)
         if code != 0:
             raise CloudError("could not empty the sensor library (code %d)" % code)
 
@@ -191,9 +191,10 @@ class Cloud:
                 if len(tpl) != 512:
                     self.log("skipping a bad template for", t.get("matric"))
                     continue
-                code = fp.load_template_to_slot(tpl, slot)
+                code = self._sensor_step(fp, "loading fingerprint %d of %d" % (slot + 1, total),
+                                         lambda: fp.load_template_to_slot(tpl, slot))
                 if code != 0:
-                    raise CloudError("sensor refused template %d (code %d)" % (slot, code))
+                    raise CloudError("sensor refused fingerprint %d (code %d)" % (slot + 1, code))
                 slots.setdefault(t["matric"], []).append(slot)
                 slot += 1
             offset += len(page)
@@ -208,6 +209,19 @@ class Cloud:
         with open(path, "w") as f:
             f.write(json.dumps({"session": data["session"], "students": students}))
         return len(students), slot
+
+    def _sensor_step(self, fp, what, step):
+        """Run one sensor step; if the sensor stops answering, resync and try
+        once more. Raises CloudError naming the step if it still fails."""
+        from as608 import FingerprintError
+        for attempt in (1, 2):
+            try:
+                return step()
+            except FingerprintError as e:
+                self.log("Sensor problem while %s: %s" % (what, e))
+                if attempt == 2 or not fp.resync():
+                    raise CloudError("sensor stopped answering while %s (%s) - check the sensor wires" % (what, e))
+                self.log("  sensor answering again, retrying")
 
     # ---- attendance upload ---------------------------------------------------
     @staticmethod
