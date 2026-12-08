@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UNILAG Attendance System — User Guide</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  :root { --blue: #1f4e79; --blue-l: #e8f0f8; --green: #1e7b3c; --green-l: #e3f4e8; --red: #b3261e; --red-l: #fbe9e7; --amber: #8a5a00; --amber-l: #fff4d6; --grey: #5b6472; --line: #d9dde3; }
+  * { box-sizing: border-box; }
+  body { font-family: "Inter", "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1a2230; margin: 0; }
+  h1 { font-size: 22pt; color: var(--blue); margin: 0 0 4mm; line-height: 1.2; }
+  h2 { font-size: 16pt; color: var(--blue); margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: 2px solid var(--blue); break-after: avoid; }
+  h3 { font-size: 12pt; margin: 5mm 0 2mm; color: #1a2230; break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  .section { break-before: page; }
+  .lead { font-size: 11.5pt; color: #2b3443; }
+  .muted { color: var(--grey); }
+  .small { font-size: 9pt; }
+  ol.steps { padding-left: 0; list-style: none; counter-reset: step; margin: 0 0 3mm; }
+  ol.steps > li { counter-increment: step; position: relative; padding: 0 0 2.6mm 10mm; }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 0.2mm; width: 6.5mm; height: 6.5mm; border-radius: 50%;
+    background: var(--blue); color: #fff; font-weight: 700; font-size: 9pt; display: flex; align-items: center; justify-content: center; }
+  ul { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  .split { display: grid; grid-template-columns: 1fr 58mm; gap: 8mm; align-items: start; break-inside: avoid; }
+  .split.wide { grid-template-columns: 1fr 66mm; }
+  .phone { width: 100%; border: 1.5px solid #c9ced6; border-radius: 4mm; display: block; }
+  .caption { font-size: 8.5pt; color: var(--grey); text-align: center; margin-top: 1.5mm; }
+  .two-phones { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 2mm 6mm 2mm; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: auto; }
+  th { background: var(--blue); color: #fff; text-align: left; padding: 2mm 2.5mm; font-weight: 600; }
+  td { padding: 2mm 2.5mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  .tip, .note, .warn { border-radius: 2.5mm; padding: 3mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .tip { background: var(--green-l); border-left: 4px solid var(--green); }
+  .note { background: var(--blue-l); border-left: 4px solid var(--blue); }
+  .warn { background: var(--amber-l); border-left: 4px solid #c58a00; }
+  .tip b:first-child, .note b:first-child, .warn b:first-child { display: block; margin-bottom: 0.5mm; }
+  .pill { display: inline-block; padding: 0.3mm 2.2mm; border-radius: 9mm; font-size: 8.5pt; font-weight: 700; white-space: nowrap; }
+  .p-green { background: var(--green-l); color: var(--green); } .p-red { background: var(--red-l); color: var(--red); }
+  .p-amber { background: var(--amber-l); color: var(--amber); } .p-blue { background: var(--blue-l); color: var(--blue); }
+  .btn { display: inline-block; padding: 0.4mm 2.4mm; border: 1.2px solid var(--blue); border-radius: 1.6mm; color: var(--blue); font-weight: 600; font-size: 9pt; white-space: nowrap; }
+  .btn.solid { background: var(--blue); color: #fff; } .btn.danger { border-color: var(--red); color: var(--red); }
+  .menu { font-weight: 600; }
+  /* cover */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover-top { text-align: center; padding-top: 22mm; }
+  .cover-top img { width: 52mm; }
+  .cover h1 { font-size: 30pt; margin-top: 8mm; }
+  .cover .sub { font-size: 14pt; color: #2b3443; margin-top: 2mm; }
+  .cover-box { border: 1.5px solid var(--line); border-radius: 4mm; padding: 6mm 8mm; background: #f7f9fb; }
+  .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2.5mm; margin: 3mm 0 0; }
+  .flow div { background: #fff; border: 1.2px solid var(--line); border-radius: 2.5mm; padding: 2.5mm 2mm; text-align: center; font-size: 8.8pt; }
+  .flow b { display: block; color: var(--blue); font-size: 13pt; }
+  .parts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm; margin: 3mm 0 5mm; }
+  .parts > div { border: 1.5px solid var(--line); border-radius: 3mm; padding: 4mm; break-inside: avoid; }
+  .parts h4 { margin: 0 0 1.5mm; color: var(--blue); font-size: 11pt; }
+  .toc { columns: 2; column-gap: 10mm; font-size: 10.5pt; padding-left: 5mm; }
+  .toc li { margin-bottom: 1.2mm; }
+  .qr td:first-child { width: 42%; font-weight: 600; }
+  .diagram { width: 100%; border: 1px solid var(--line); border-radius: 2mm; }
+  .keep { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ================================================================ COVER -->
+<div class="cover">
+  <div class="cover-top">
+    <img src="img/logo.png" alt="University of Lagos crest">
+    <h1>UNILAG Attendance System</h1>
+    <div class="sub">User guide for staff — fingerprint attendance for exams and lectures</div>
+    <p class="muted" style="margin-top:6mm">Web app: <b>exam-attendance-device.vercel.app</b> · Version 1.0 · December 2026</p>
+  </div>
+  <div class="cover-box">
+    <b style="font-size:11.5pt;color:var(--blue)">The whole process in six steps</b>
+    <div class="flow">
+      <div><b>1</b>Register the student</div>
+      <div><b>2</b>Capture the fingerprint</div>
+      <div><b>3</b>Schedule the session</div>
+      <div><b>4</b>Start it on the device</div>
+      <div><b>5</b>Students scan in and out</div>
+      <div><b>6</b>End and download the report</div>
+    </div>
+    <p class="small muted" style="margin:4mm 0 0">Everything is done in the web app on a phone or laptop. The fingerprint device has no screen or buttons: it only scans.</p>
+  </div>
+</div>
+
+<!-- ================================================================ CONTENTS + OVERVIEW -->
+<div class="section">
+  <h2>Contents</h2>
+  <ol class="toc">
+    <li>How the system works</li>
+    <li>Who can do what</li>
+    <li>Signing in</li>
+    <li>First-time set-up (administrators)</li>
+    <li>Registering a student</li>
+    <li>Capturing fingerprints</li>
+    <li>Scheduling an exam or lecture</li>
+    <li>On the day: taking attendance</li>
+    <li>What each scan result means</li>
+    <li>Special cases</li>
+    <li>Ending a session and the report</li>
+    <li>Troubleshooting</li>
+    <li>Data protection and good practice</li>
+    <li>Quick reference card</li>
+  </ol>
+
+  <h2 style="margin-top:8mm">1. How the system works</h2>
+  <p class="lead">Students prove they attended by scanning a fingerprint. The invigilator sees each student's name, matric number and registered photo on a phone as they scan, and the department gets an exact record of who signed in and out, and when.</p>
+  <div class="parts">
+    <div><h4>The fingerprint device</h4>A small box with a fingerprint sensor. It recognises a registered finger in about a second. Its green/red light and beep tell the student the result. It has no screen or buttons.</div>
+    <div><h4>The web app</h4>Opens in any phone or laptop browser. Staff register students, capture fingerprints, start and control sessions, watch results live and download reports.</div>
+    <div><h4>The online database</h4>Keeps students, photos, fingerprints, courses, sessions and attendance safely in one place, with access limited by staff role.</div>
+  </div>
+  <div class="note"><b>Works through poor signal</b>The device stores every scan itself the moment it happens. If the Wi-Fi drops during an exam it keeps working, and the app catches up when the signal returns. After a power cut it goes straight back to the session it was running.</div>
+  <h3>What you need</h3>
+  <ul>
+    <li>A phone or laptop with internet, and a staff account (see section 3).</li>
+    <li>The fingerprint device, powered by a USB power bank or charger.</li>
+    <li>Wi-Fi for the device — a phone's mobile hotspot works. The device is set up once with the network name and password by the technical team.</li>
+  </ul>
+</div>
+
+<!-- ================================================================ ROLES + SIGN IN -->
+<div class="section">
+  <h2>2. Who can do what</h2>
+  <table>
+    <tr><th style="width:22%">Role</th><th>Can do</th></tr>
+    <tr><td><span class="pill p-amber">Pending</span></td><td>Nothing yet. Every new account starts here until an administrator approves it.</td></tr>
+    <tr><td><span class="pill p-blue">Invigilator</span></td><td>Register students and photos, capture fingerprints, schedule sessions, start and control the device, view attendance and download reports.</td></tr>
+    <tr><td><span class="pill p-green">Administrator</span></td><td>Everything an invigilator can do, plus: add and remove courses, approve staff and set roles, register and disable devices, delete students, sessions and fingerprints.</td></tr>
+  </table>
+
+  <h2 style="margin-top:8mm">3. Signing in</h2>
+  <div class="split">
+    <div>
+      <ol class="steps">
+        <li>Open <b>exam-attendance-device.vercel.app</b> on your phone or laptop.</li>
+        <li>Enter the email and password the administrator gave you, then tap <span class="btn solid">Sign in</span>.</li>
+        <li>If you see <b>Waiting for approval</b>, ask an administrator to approve you (section 4). Then tap <span class="btn">Check again</span>.</li>
+      </ol>
+      <div class="tip"><b>Tip: add it to your home screen</b>In your phone's browser menu choose <i>Add to Home screen</i>. The app then opens like any other app, with the university crest as its icon.</div>
+      <p><b>Forgot your password?</b> Type your email on the sign-in screen and tap <i>Forgot password?</i>. A reset link arrives by email.</p>
+      <p>The menu at the top takes you to <span class="menu">Home</span>, <span class="menu">Students</span>, <span class="menu">Sessions</span>, <span class="menu">Courses</span> and, for administrators, <span class="menu">Admin</span>. <span class="menu">Home</span> lists the sessions for today and the next seven days.</p>
+    </div>
+    <div><img class="phone" src="img/01_signin.png" alt="Sign-in screen"><div class="caption">The sign-in screen</div></div>
+  </div>
+</div>
+
+<!-- ================================================================ ADMIN SET-UP -->
+<div class="section">
+  <h2>4. First-time set-up (administrators)</h2>
+  <p>Do these once, before the first registration day.</p>
+  <h3>4.1 Add the courses</h3>
+  <div class="split">
+    <div>
+      <ol class="steps">
+        <li>Tap <span class="menu">Courses</span>.</li>
+        <li>Under <b>Add a course</b>, enter the course code (e.g. <i>CSC 401</i>) and title.</li>
+        <li>Optionally choose the department and level. Levels run from <b>100 to 900</b>, so master's and doctorate courses are included.</li>
+        <li>Tap <span class="btn solid">Add course</span>.</li>
+      </ol>
+      <p class="small muted">A course can only be deleted when it has no sessions.</p>
+      <h3>4.2 Approve staff</h3>
+      <ol class="steps">
+        <li>Create the staff member's login in Supabase (<i>Authentication → Users → Add user</i>), or let them sign up if that is switched on.</li>
+        <li>In the app, open <span class="menu">Admin</span>. New accounts show <span class="pill p-amber">waiting for approval</span>.</li>
+        <li>Change their role from <i>pending</i> to <b>invigilator</b> or <b>admin</b>.</li>
+      </ol>
+    </div>
+    <div><img class="phone" src="img/03_courses.png" alt="Courses screen with the add-a-course form"><div class="caption">Adding a course (level 900 shown)</div></div>
+  </div>
+</div>
+
+<div class="section">
+  <h3 style="margin-top:0">4.3 Register the fingerprint device</h3>
+  <div class="split">
+    <div>
+      <ol class="steps">
+        <li>In <span class="menu">Admin</span> → <b>Devices</b>, type a name such as <i>Biometric Device 1 (LT1)</i> and tap <span class="btn solid">Register</span>.</li>
+        <li>A secret <b>device token</b> appears <b>once</b>. Copy it and give it privately to the technical team, who install it on the device with the Wi-Fi details.</li>
+        <li>Switch the device on. Within a few seconds it shows <b>online · ready</b> in the device list.</li>
+      </ol>
+      <div class="warn"><b>Keep the token private</b>Anyone with it could pretend to be the device. If it is lost, register the device again and tap <span class="btn">Disable</span> on the old entry, so the old token stops working at once.</div>
+      <p>The device list always shows each device's state: <b>ready</b>, <b>taking attendance</b> (with the course), or <b>offline</b> with the time it was last seen.</p>
+    </div>
+    <div><img class="phone" src="img/11_admin.png" alt="Admin screen with staff and devices"><div class="caption">Admin: staff roles and devices</div></div>
+  </div>
+</div>
+
+<!-- ================================================================ REGISTER STUDENT -->
+<div class="section">
+  <h2>5. Registering a student</h2>
+  <div class="split">
+    <div>
+      <ol class="steps">
+        <li>Tap <span class="menu">Students</span>, then <span class="btn solid">+ Add</span>.</li>
+        <li>Tap <span class="btn">Take photo</span> and photograph the student's face in good light. The phone's camera opens; the photo is shrunk automatically before it is saved.</li>
+        <li>Enter the <b>surname</b>, <b>other names</b> and <b>matric number</b>. Department, level (100–900), email and phone are optional.</li>
+        <li>Tick every <b>course</b> the student is registered for. Only students ticked for a course can sign in to its sessions.</li>
+        <li>Read the consent statement to the student and tick it if they agree. <b>Fingerprints cannot be captured without consent.</b></li>
+        <li>Tap <span class="btn solid">Save student</span>. The student's page opens, ready for fingerprint capture.</li>
+      </ol>
+      <p>To find a student later, use the search box on the <span class="menu">Students</span> page (name or matric number). Each student shows how many fingers are registered, or <span class="pill p-amber">no fingerprint</span>.</p>
+      <p>To change details, photo or courses: open the student and tap <span class="btn">Edit details / photo / courses</span>.</p>
+    </div>
+    <div><img class="phone" src="img/05_register.png" alt="Register student form" style="width:50mm;margin-left:auto;margin-right:auto"><div class="caption">The registration form</div></div>
+  </div>
+</div>
+
+<!-- ================================================================ CAPTURE -->
+<div class="section">
+  <h2>6. Capturing fingerprints</h2>
+  <p>The device must be switched on and <b>not</b> taking attendance (if it is, open that session and tap <span class="btn">Stop device</span> first).</p>
+  <div class="split">
+    <div>
+      <ol class="steps">
+        <li>Open the student's page (from <span class="menu">Students</span>).</li>
+        <li>Under <b>Capture a fingerprint</b>, choose the device — it should say <b>(ready)</b> — and the finger, then tap <span class="btn solid">Capture fingerprint</span>.</li>
+        <li>Follow the instructions that appear on the phone. They come from the device as it works: <i>Place the right thumb on the sensor</i> → <i>Lift the finger</i> → <i>Place the same finger again</i>. The device beeps when it is ready for each scan.</li>
+        <li>The phone shows <b>✅ Fingerprint saved</b> and the finger appears in the student's list.</li>
+        <li><b>Capture a second finger</b> (for example the left thumb) as a back-up for cuts or dirty fingers.</li>
+      </ol>
+      <div class="tip"><b>For a good scan</b>Clean, dry finger. Place it flat and centred on the glass, press gently, and keep still until asked to lift. Use the same finger for both scans.</div>
+      <p class="small">If capture fails, the phone says why — for example <i>the two scans did not match</i>, <i>no finger was placed in time</i>, or <i>this finger is already registered</i> (someone with that finger already exists). Just try again.</p>
+    </div>
+    <div><img class="phone" src="img/06_capture.png" alt="Capture in progress"><div class="caption">The device's instruction, live on the phone</div></div>
+  </div>
+</div>
+
+<!-- ================================================================ SCHEDULE -->
+<div class="section">
+  <h2>7. Scheduling an exam or lecture</h2>
+  <div class="split">
+    <div>
+      <ol class="steps">
+        <li>Tap <span class="menu">Sessions</span> → <span class="btn solid">+ Schedule</span> (or <i>Schedule session</i> on the Home page).</li>
+        <li>Choose the <b>course</b> and the <b>type</b>:
+          <ul style="margin-top:1mm">
+            <li><b>Exam</b> — students sign in <i>and</i> sign out.</li>
+            <li><b>Lecture</b> — sign in only.</li>
+          </ul></li>
+        <li>Enter the <b>venue</b>, the <b>start date and time</b> and the <b>duration</b>. A title (e.g. <i>First semester examination</i>) is optional.</li>
+        <li>Choose the <b>device</b> to use, or leave <i>Any device</i>.</li>
+        <li>Tap <span class="btn solid">Schedule</span>.</li>
+      </ol>
+      <h3>The time rules (exams)</h3>
+      <table>
+        <tr><th>Rule</th><th>Setting</th></tr>
+        <tr><td>Sign-in opens</td><td>60 minutes before the start</td></tr>
+        <tr><td>Sign-in closes (cut-off)</td><td>30 minutes after the start, unless late sign-in is allowed</td></tr>
+        <tr><td>Earliest sign-out</td><td>30 minutes after the student signed in, unless an early sign-out is allowed</td></tr>
+      </table>
+      <p class="small muted">These are the standard settings. The technical team can change them on request.</p>
+    </div>
+    <div><img class="phone" src="img/07_schedule.png" alt="Schedule a session form"><div class="caption">Scheduling a session</div></div>
+  </div>
+</div>
+
+<!-- ================================================================ ON THE DAY -->
+<div class="section">
+  <h2>8. On the day: taking attendance</h2>
+  <h3 style="margin-top:0">Before the students arrive</h3>
+  <ol class="steps">
+    <li>Switch on the device and its Wi-Fi hotspot. Place the device where students can reach it one at a time.</li>
+    <li>On your phone, open the session (<span class="menu">Home</span> or <span class="menu">Sessions</span>). The <b>Fingerprint device</b> panel should say <span class="pill p-blue">ready</span>.</li>
+    <li>Tap <span class="btn solid">Start on device</span>. The device downloads the session's student list and fingerprints (a few seconds; progress shows on the phone) and starts taking attendance. The panel changes to <span class="pill p-green">taking attendance</span>.</li>
+  </ol>
+  <div class="two-phones">
+    <div><img class="phone" src="img/08_session_ready.png" alt="Device ready, Start on device"><div class="caption">Before: device ready, tap <b>Start on device</b></div></div>
+    <div><img class="phone" src="img/09_session_live.png" alt="Taking attendance with live result"><div class="caption">During: controls, and each scan live with the photo</div></div>
+  </div>
+</div>
+
+<div class="section">
+  <h3 style="margin-top:0">During the session</h3>
+  <ul>
+    <li>Each student places their registered finger on the sensor. <b>Green light + one beep</b> = accepted. <b>Red light</b> = refused (see section 9).</li>
+    <li>Your phone shows each result as it happens, in a large panel: the result (e.g. <b>SIGNED IN 08:57</b>), the student's <b>registered photo</b>, name and matric number. <b>Compare the face with the photo</b> — this is your check against impersonation.</li>
+    <li><b>Recent scans</b> below lists the last few results with times.</li>
+    <li>The counts (<i>expected, signed in, signed out, absent</i>) and the list of students update by themselves. Use the tabs <i>In the hall</i>, <i>Signed out</i> and <i>Absent</i> to see who is where.</li>
+    <li>For an exam, students scan again when they leave: the result is <b>SIGNED OUT</b> with the time spent.</li>
+  </ul>
+  <div class="split wide">
+    <div>
+      <h3 style="margin-top:0">The device controls</h3>
+      <table>
+        <tr><th style="width:44%">Button</th><th>What it does</th></tr>
+        <tr><td><span class="btn">Allow late sign-in</span></td><td>Lets students sign in after the cut-off. Their record is marked <i>late</i>. Tap <span class="btn">Block late sign-in</span> to close it again.</td></tr>
+        <tr><td><span class="btn">Allow one early sign-out</span></td><td>The <b>next</b> student who scans may sign out before 30 minutes (e.g. illness). Marked <i>left early</i>. Works once.</td></tr>
+        <tr><td><span class="btn">Upload now</span></td><td>Sends any records still waiting (normally automatic within seconds).</td></tr>
+        <tr><td><span class="btn">Stop device</span></td><td>Stops taking attendance. Records are kept; <i>Start on device</i> resumes.</td></tr>
+        <tr><td><span class="btn danger">End session</span></td><td>Finishes the session for good: no more sign-ins or sign-outs. Then tap <i>Stop device</i>.</td></tr>
+      </table>
+      <p class="small muted">Each button takes a second or two: the device confirms it, and a message appears at the bottom of the screen.</p>
+    </div>
+    <div><img class="phone" src="img/10_session_list.png" alt="Counts and attendance list"><div class="caption">Counts and the attendance list</div></div>
+  </div>
+</div>
+
+<!-- ================================================================ RESULTS -->
+<div class="section">
+  <h2>9. What each scan result means</h2>
+  <p>The result appears on your phone. The student sees the light and hears the beep.</p>
+  <table>
+    <tr><th style="width:26%">Result on the phone</th><th style="width:20%">Light and sound</th><th>Meaning and what to do</th></tr>
+    <tr><td><span class="pill p-green">SIGNED IN 08:57</span></td><td>Green, one beep</td><td>Signed in. Check the face against the photo.</td></tr>
+    <tr><td><span class="pill p-green">LATE IN 09:41</span></td><td>Green, one beep</td><td>Signed in after the cut-off because late sign-in was allowed. Recorded as late.</td></tr>
+    <tr><td><span class="pill p-green">SIGNED OUT 11:02</span></td><td>Green, one beep</td><td>Signed out; shows how long they stayed.</td></tr>
+    <tr><td><span class="pill p-blue">ALREADY IN / ALREADY OUT</span></td><td>None</td><td>Same student scanned again within a few seconds. Nothing changes.</td></tr>
+    <tr><td><span class="pill p-amber">TOO EARLY TO SIGN OUT</span></td><td>Red, two beeps</td><td>Less than 30 minutes since sign-in; shows how long to wait. If they must leave, tap <i>Allow one early sign-out</i> and ask them to scan again.</td></tr>
+    <tr><td><span class="pill p-amber">NOT OPEN YET</span></td><td>Red, two beeps</td><td>More than 60 minutes before the start. Ask the student to wait.</td></tr>
+    <tr><td><span class="pill p-amber">ALREADY SIGNED OUT</span></td><td>Red, two beeps</td><td>The student has already left; a second sign-in is not possible for an exam.</td></tr>
+    <tr><td><span class="pill p-amber">SCAN FAILED</span></td><td>Red, two beeps</td><td>Poor image. Ask the student to place the finger flat and still and try again.</td></tr>
+    <tr><td><span class="pill p-red">NOT RECOGNISED</span></td><td>Red, long beep</td><td>The finger does not match anyone on this session. Try again (flat, centred), then the second registered finger. If it still fails, follow the university's manual procedure and note it.</td></tr>
+    <tr><td><span class="pill p-red">NOT REGISTERED</span></td><td>Red, long beep</td><td>The fingerprint belongs to a registered student who is <b>not on this course's list</b>. Check the student is in the right hall; an administrator can add the course to their record.</td></tr>
+    <tr><td><span class="pill p-red">SIGN-IN CLOSED</span></td><td>Red, long beep</td><td>After the cut-off. If the student should be admitted, tap <i>Allow late sign-in</i> and ask them to scan again.</td></tr>
+    <tr><td><span class="pill p-red">SESSION ENDED</span></td><td>Red, long beep</td><td>The session has been ended; no more scans are accepted.</td></tr>
+  </table>
+  <div class="note"><b>Lectures</b>Lectures are sign-in only. A second scan shows <b>ALREADY PRESENT</b>; there is no sign-out.</div>
+</div>
+
+<!-- ================================================================ SPECIAL CASES -->
+<div class="section">
+  <h2>10. Special cases</h2>
+  <table>
+    <tr><th style="width:30%">Situation</th><th>What to do</th></tr>
+    <tr><td>Student arrives after the cut-off</td><td>If they should be admitted: <span class="btn">Allow late sign-in</span>, they scan, then <span class="btn">Block late sign-in</span>. Their record is marked <i>late</i>.</td></tr>
+    <tr><td>Student must leave early</td><td><span class="btn">Allow one early sign-out</span>, then that student scans. Marked <i>left early</i>.</td></tr>
+    <tr><td>Student has no fingerprint registered</td><td>They cannot sign in on the device. Tap <span class="btn">Stop device</span>, register them and capture the fingerprint (sections 5 and 6), then tap <span class="btn solid">Start on device</span> again: the device reloads the list with the new fingerprint. Earlier records are kept.</td></tr>
+    <tr><td>Wi-Fi drops in the hall</td><td>Carry on. The device keeps every scan and still gives the light and beep. The phone shows results again, and catches up, when the signal returns. The device shows as <span class="pill p-amber">offline</span> meanwhile.</td></tr>
+    <tr><td>Power cut or device switched off</td><td>Switch it back on. It returns to the same session by itself with every earlier record kept.</td></tr>
+    <tr><td>The device is busy with another session</td><td>The panel says <span class="pill p-amber">busy</span>. Starting here switches the device to this session (the other session's records are kept).</td></tr>
+    <tr><td>Device shows offline before the exam</td><td>Check it is powered and the hotspot is on and has mobile data. It appears as ready within a few seconds of connecting.</td></tr>
+  </table>
+
+  <h2 style="margin-top:8mm">11. Ending a session and the report</h2>
+  <ol class="steps">
+    <li>When the exam is over, tap <span class="btn danger">End session</span> and confirm. No more scans are accepted and the session is closed.</li>
+    <li>Tap <span class="btn">Stop device</span> to free the device for other sessions or fingerprint capture.</li>
+    <li>Tap <span class="btn">Download CSV (Excel)</span>. The file opens in Excel or Google Sheets.</li>
+  </ol>
+  <p>The report lists every student registered for the course: matric number, surname, other names, status (<i>signed in</i>, <i>signed out</i> or <i>absent</i>), sign-in and sign-out times, minutes present, and whether they signed in late or left early.</p>
+  <p class="small muted">A closed session can still be opened and its report downloaded at any time. Administrators can delete a session, which removes its attendance records.</p>
+</div>
+
+<!-- ================================================================ TROUBLESHOOTING -->
+<div class="section">
+  <h2>12. Troubleshooting</h2>
+  <table>
+    <tr><th style="width:36%">Problem</th><th>Solution</th></tr>
+    <tr><td>"Waiting for approval" after signing in</td><td>An administrator must set your role in <span class="menu">Admin</span>.</td></tr>
+    <tr><td>Wrong email or password</td><td>Check the spelling, or use <i>Forgot password?</i> on the sign-in screen.</td></tr>
+    <tr><td>Device shows offline</td><td>Power it on; check the hotspot is on with mobile data and uses the network the device was set up with (2.4 GHz).</td></tr>
+    <tr><td>Capture fingerprint: "did not respond within 2 minutes"</td><td>The device is off, offline, or taking attendance. Stop the session on the device first, then try again.</td></tr>
+    <tr><td>"The two scans did not match"</td><td>Use the same finger both times, placed the same way.</td></tr>
+    <tr><td>"This finger is already registered"</td><td>That finger is already stored for a student (possibly someone else). Check the student list before trying again.</td></tr>
+    <tr><td>A student is NOT RECOGNISED every time</td><td>Clean and dry the finger and the sensor glass; try their second finger; if needed re-capture the fingerprint after the session.</td></tr>
+    <tr><td>A student says they scanned but is absent in the list</td><td>Look at <i>Recent scans</i> for their result. If the device was offline, tap <i>Upload now</i> once the signal is back.</td></tr>
+    <tr><td>A button seems to do nothing</td><td>Wait for the message at the bottom of the screen. "The device did not respond" means it is offline.</td></tr>
+    <tr><td>Something else</td><td>Note the time and what the screen said, and contact the system administrator.</td></tr>
+  </table>
+
+  <h2 style="margin-top:8mm">13. Data protection and good practice</h2>
+  <ul>
+    <li>The system stores fingerprint <b>templates</b> (mathematical features), never fingerprint images. They cannot be viewed in the app by anyone.</li>
+    <li>Always obtain and record the student's <b>consent</b> before capturing fingerprints, as required by the Nigeria Data Protection Act 2023.</li>
+    <li>Photos are private and shown only to signed-in staff.</li>
+    <li>Keep your password and the device token private. Sign out on shared computers.</li>
+    <li>Deleting a student removes their photo, fingerprints and attendance records.</li>
+    <li>Only approved staff can see any student data; new accounts see nothing until approved.</li>
+  </ul>
+</div>
+
+<!-- ================================================================ QUICK REFERENCE -->
+<div class="section">
+  <h2>14. Quick reference card</h2>
+  <table class="qr">
+    <tr><th>I want to…</th><th>In the web app</th></tr>
+    <tr><td>Register a student</td><td><span class="menu">Students</span> → <span class="btn solid">+ Add</span> → photo, details, courses, consent → Save</td></tr>
+    <tr><td>Capture a fingerprint</td><td>Student's page → choose device and finger → <span class="btn solid">Capture fingerprint</span> → follow the steps</td></tr>
+    <tr><td>Add a course</td><td><span class="menu">Courses</span> → Add a course (admins)</td></tr>
+    <tr><td>Schedule an exam or lecture</td><td><span class="menu">Sessions</span> → <span class="btn solid">+ Schedule</span></td></tr>
+    <tr><td>Start taking attendance</td><td>Session page → <span class="btn solid">Start on device</span></td></tr>
+    <tr><td>Admit a late student</td><td><span class="btn">Allow late sign-in</span> → student scans → <span class="btn">Block late sign-in</span></td></tr>
+    <tr><td>Let a student leave early</td><td><span class="btn">Allow one early sign-out</span> → student scans</td></tr>
+    <tr><td>See who is absent</td><td>Session page → <i>Absent</i> tab</td></tr>
+    <tr><td>Finish</td><td><span class="btn danger">End session</span> → <span class="btn">Stop device</span></td></tr>
+    <tr><td>Get the report</td><td>Session page → <span class="btn">Download CSV (Excel)</span></td></tr>
+    <tr><td>Approve a new staff member</td><td><span class="menu">Admin</span> → change role from pending (admins)</td></tr>
+    <tr><td>Register a device</td><td><span class="menu">Admin</span> → Devices → Register; keep the token private (admins)</td></tr>
+  </table>
+  <h3>Lights and beeps</h3>
+  <table>
+    <tr><th style="width:36%">Signal</th><th>Meaning</th></tr>
+    <tr><td><span class="pill p-green">Green + one beep</span></td><td>Accepted (signed in or out)</td></tr>
+    <tr><td><span class="pill p-amber">Red + two beeps</span></td><td>Not now — too early, already signed out, or scan again</td></tr>
+    <tr><td><span class="pill p-red">Red + long beep</span></td><td>Refused — not recognised, not registered, sign-in closed, or session ended. See the invigilator.</td></tr>
+  </table>
+  <h3>Time rules for exams</h3>
+  <p>Sign-in opens <b>60 min before</b> the start · closes <b>30 min after</b> the start · earliest sign-out <b>30 min after</b> signing in.</p>
+  <p class="small muted" style="margin-top:8mm">UNILAG Attendance System · exam-attendance-device.vercel.app · Screens in this guide show sample data.</p>
+</div>
+
+</body>
+</html>
