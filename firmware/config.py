@@ -54,7 +54,9 @@ UTC_OFFSET_HOURS = 1         # Nigeria (WAT); used when the time comes from the 
 SUPABASE_URL = "https://bajdrtscfhdzherpbskn.supabase.co"
 SUPABASE_KEY = "sb_publishable_vo4RvDFmhhmqxsUVCq4PUg_6u0kRBeT"
 UPLOAD_EVERY_S = 20          # attendance upload interval while a session runs
-POLL_EVERY_S = 2             # how often the device checks for commands from the app
+POLL_EVERY_S = 1             # how often the device checks for commands from the app
+POLL_IDLE_S = 3              # ...when nothing has happened for POLL_FAST_FOR_S (saves data)
+POLL_FAST_FOR_S = 600
 ENROLL_POLL_S = 2            # how often enrollment mode asks for new requests
 
 # ---- Wi-Fi set-up page ---------------------------------------------------

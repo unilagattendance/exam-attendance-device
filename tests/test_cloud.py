@@ -66,6 +66,7 @@ class Server:
         self.finished = {}
         self.fail_next = 0
         self.commands, self.acks, self.events, self.state = [], [], [], None
+        self.ack_states = []
         self.wifi, self.wifi_rev = [], "none"
 
     def templates(self):
@@ -109,7 +110,11 @@ class Server:
         if fn == "device_get_wifi":
             return 200, {"rev": self.wifi_rev, "networks": self.wifi}
         if fn == "device_ack_command":
-            self.acks.append((b["p_command_id"], b["p_ok"], b.get("p_result"))); return 200, None
+            self.acks.append((b["p_command_id"], b["p_ok"], b.get("p_result")))
+            self.ack_states.append(b.get("p_state"))
+            if b.get("p_state") is not None:
+                self.state = b["p_state"]
+            return 200, None
         if fn == "device_report_events":
             self.events.extend(b["p_events"]); return 200, len(b["p_events"])
         if fn == "device_next_enroll_job":
@@ -135,6 +140,25 @@ def post(url, headers=None, data=None):
     fn = url.rsplit("/", 1)[1]
     return Resp(*SERVER.handle(fn, json.loads(data)))
 sys.modules["requests"] = types.SimpleNamespace(post=post)
+
+class FakeKeepAlive:            # keepalive.py's client, routed to the fake server
+    instances = []
+    def __init__(self, host):
+        assert host.endswith(".supabase.co"), host
+        self.closed = 0; FakeKeepAlive.instances.append(self)
+    def post(self, path, body, headers):
+        assert path.startswith("/rest/v1/rpc/"), path
+        r = post("https://x" + path, headers=headers, data=body)
+        return r.status_code, r.text
+    def close(self): self.closed += 1
+sys.modules["keepalive"] = types.SimpleNamespace(KeepAlive=FakeKeepAlive)
+FAKE_KA_BROKEN = {"on": False}
+_orig_ka_post = FakeKeepAlive.post
+def _ka_post(self, path, body, headers):
+    if FAKE_KA_BROKEN["on"]:
+        raise OSError(11)          # e.g. TLS not supported this way on an older MicroPython
+    return _orig_ka_post(self, path, body, headers)
+FakeKeepAlive.post = _ka_post
 
 # ---- the code under test ------------------------------------------------------------
 import test_as608_sim as sim
@@ -258,7 +282,7 @@ check("no internet -> connect() is False", d.connect() is False)
 DNS["broken_servers"] = set(); WLAN.dns = "192.168.43.1"
 POST_FAILS["n"] = 2                        # two failed lookups, then it works
 check("request retried after DNS errors", d.hello()["name"] == "Device 1 (LT1)")
-POST_FAILS["n"] = 5
+POST_FAILS["n"] = 6                        # every try fails (fast and plain connection)
 try:
     d.hello(); check("persistent DNS failure explained", False)
 except C.CloudError as e:
@@ -314,6 +338,7 @@ check("event carries device time", ev["device_time"].startswith("2026"))
 SERVER.commands = [{"id": "c1", "command": "allow_late"}, {"id": "c2", "command": "allow_early_out"}]
 check("talk() applies app commands", app.talk() is None and sess.late_ok and sess.early_out_next)
 check("commands acknowledged", [a[0] for a in SERVER.acks[-2:]] == ["c1", "c2"] and all(a[1] for a in SERVER.acks[-2:]))
+check("command result carries the new state", SERVER.ack_states[-2] and SERVER.ack_states[-2].get("late_ok") is True and SERVER.ack_states[-1].get("early_next") is True)
 app.talk()                                       # next check-in reports the new state
 check("device state reported", SERVER.state["mode"] == "attendance" and SERVER.state["late_ok"] is True and SERVER.state["expected"] == 3)
 check("app sees the late sign-in notice", any(e["title"] == "LATE SIGN-IN ALLOWED" for e in SERVER.events))
@@ -375,6 +400,17 @@ check("token from the set-up page is used", C.load_token() == TOKEN)   # wifi_co
 sys.modules["wifi_config"].DEVICE_TOKEN = ""
 check("token from the set-up page when wifi_config has none", C.load_token() == "tok-from-page")
 sys.modules["wifi_config"].DEVICE_TOKEN = TOKEN
+
+# ---- fallback when the kept-open connection does not work on this Pico
+FAKE_KA_BROKEN["on"] = True
+fb_cloud = C.Cloud(log=lambda *a: None)
+fb_cloud.connect()
+info = fb_cloud.hello()
+check("one failure does not switch off the fast connection", info.get("name") and fb_cloud.ka is not None)
+fb_cloud.hello(); fb_cloud.hello()
+check("falls back to one connection per call after 3 in a row", fb_cloud.ka is None)
+check("keeps working after the fallback", fb_cloud.hello().get("name") is not None)
+FAKE_KA_BROKEN["on"] = False
 
 print("\n{} failure(s)".format(failed))
 sys.exit(1 if failed else 0)

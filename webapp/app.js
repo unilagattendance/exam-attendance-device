@@ -622,16 +622,49 @@ function deviceLine(d) {
   return "online · ready";
 }
 
+// Realtime: the database tells the app the moment a row changes (free on
+// Supabase's free plan). Returns a function that stops listening; the
+// listener also stops when the page changes. Callers keep a slow poll as a
+// back-up in case the live connection is blocked.
+function listen(table, filter, onChange, events = "*") {
+  let ready;
+  const subscribed = new Promise((r) => (ready = r));
+  const ch = sb.channel(`${table}-${Math.random().toString(36).slice(2)}`)
+    .on("postgres_changes", { event: events, schema: "public", table, filter }, (p) => onChange(p.new || {}, p))
+    .subscribe((status) => { if (status !== "CLOSED") ready(status); });
+  let off = false;
+  const stop = () => { if (!off) { off = true; sb.removeChannel(ch); } };
+  cleanups.push(stop);
+  stop.subscribed = Promise.race([subscribed, new Promise((r) => setTimeout(() => r("TIMED_OUT"), 2500))]);
+  return stop;
+}
+
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : null);
+
 async function sendCommand(deviceId, command, sessionId = null, waitMs = 20000) {
-  const { data, error } = await sb.from("device_commands")
-    .insert({ device_id: deviceId, command, session_id: sessionId }).select("id").single();
-  if (error) throw error;
+  // Listen for the result first, then send, so an instant reply is not missed.
+  const cmdId = newId();
+  let resolveDone;
+  const done = new Promise((r) => (resolveDone = r));
+  const isFinal = (c) => c && (c.status === "done" || c.status === "failed");
+  const stopListening = cmdId ? listen("device_commands", `id=eq.${cmdId}`, (c) => { if (isFinal(c)) resolveDone(c); }, "UPDATE") : null;
+  if (stopListening) await stopListening.subscribed;
+  const row = { device_id: deviceId, command, session_id: sessionId };
+  if (cmdId) row.id = cmdId;
+  const { data, error } = await sb.from("device_commands").insert(row).select("id").single();
+  if (error) { if (stopListening) stopListening(); throw error; }
   const until = Date.now() + waitMs;
-  while (Date.now() < until) {
-    await new Promise((r) => setTimeout(r, 1200));
-    const { data: c } = await sb.from("device_commands").select("status, result").eq("id", data.id).single();
-    if (c && (c.status === "done" || c.status === "failed")) return c;
+  let result = null;
+  while (!result && Date.now() < until) {
+    // Wait for the live update, or check by hand every 3 s as a back-up.
+    result = await Promise.race([done, new Promise((r) => setTimeout(() => r(null), 3000))]);
+    if (!result) {
+      const { data: c } = await sb.from("device_commands").select("status, result").eq("id", data.id).single();
+      if (isFinal(c)) result = c;
+    }
   }
+  if (stopListening) stopListening();
+  if (result) return result;
   await sb.from("device_commands").update({ status: "cancelled" }).eq("id", data.id).eq("status", "pending");
   return { status: "timeout", result: "the device did not respond - check it is switched on and has Wi-Fi" };
 }
@@ -662,7 +695,7 @@ function captureBox(student, devices, enrolled) {
     h("div", { class: "actions" }, startBtn), status);
 
   let poll, jobId, startedAt;
-  const stop = () => { clearInterval(poll); poll = null; startBtn.disabled = false; };
+  const stop = () => { clearInterval(poll); poll = null; startBtn.disabled = false; if (stopListeningJob) { stopListeningJob(); stopListeningJob = null; } };
   cleanups.push(stop);
 
   const say = (cls, ...msg) => status.replaceChildren(h("div", { class: "notice " + cls }, ...msg));
@@ -681,17 +714,30 @@ function captureBox(student, devices, enrolled) {
       : d.state?.mode === "attendance" ? " The device is taking attendance; open that session and press Stop device first." : "";
     say("info", h("span", { class: "spinner" }), " Sent to the device. Waiting for it to pick up the request…" + hint,
       h("div", { class: "actions" }, h("button", { class: "secondary small", onclick: cancel }, "Cancel")));
+    // Each step the device reports arrives at once; the result follows a moment later.
+    const stopListening = listen("device_events", `job_id=eq.${jobId}`, (ev) => {
+      if (!poll) return;
+      showStep(ev.title);
+      setTimeout(check, 400);
+    }, "INSERT");
+    stopListeningJob = stopListening;
     poll = setInterval(check, 1500);
   }
+
+  let stopListeningJob = null;
+  const showStep = (title) => {
+    const step = title || `Place the ${fingerName(fingerSel.value).toLowerCase()} on the sensor`;
+    say("info", h("div", { class: "step-big" }, h("span", { class: "spinner" }), " ", step),
+      h("div", { class: "small" }, `${student.surname.toUpperCase()}: place the ${fingerName(fingerSel.value).toLowerCase()} on the sensor, lift it, and place it again when asked.`));
+  };
 
   async function check() {
     const { data, error } = await sb.from("enroll_jobs").select("status, error").eq("id", jobId).single();
     if (error) return;
+    if (!poll) return;
     if (data.status === "in_progress") {
       const { data: ev } = await sb.from("device_events").select("title").eq("job_id", jobId).order("id", { ascending: false }).limit(1);
-      const step = ev && ev[0] ? ev[0].title : `Place the ${fingerName(fingerSel.value).toLowerCase()} on the sensor`;
-      say("info", h("div", { class: "step-big" }, h("span", { class: "spinner" }), " ", step),
-        h("div", { class: "small" }, `${student.surname.toUpperCase()}: place the ${fingerName(fingerSel.value).toLowerCase()} on the sensor, lift it, and place it again when asked.`));
+      if (poll) showStep(ev && ev[0] ? ev[0].title : null);
     } else if (data.status === "done") {
       stop();
       say("ok", "✅ Fingerprint saved.");
@@ -1022,14 +1068,22 @@ async function viewSession(id) {
   );
   await load();
   await Promise.all([loadDevice(), loadEvents()]);
+  // Live: each scan appears the moment the device reports it. The attendance
+  // list follows when the device uploads the record (a second or two later).
+  let listTimers = [];
+  listen("device_events", `session_id=eq.${id}`, () => {
+    loadEvents();
+    listTimers.forEach(clearTimeout);
+    listTimers = [1500, 4000].map((ms) => setTimeout(load, ms));
+  }, "INSERT");
   let ticking = false;
-  const fast = setInterval(async () => {          // device + scans: every 2 s
+  const fast = setInterval(async () => {          // device status (and back-up for scans): every 3 s
     if (ticking) return;
     ticking = true;
     try { await Promise.all([loadDevice(), loadEvents()]); } finally { ticking = false; }
-  }, 2000);
-  const slow = setInterval(load, 5000);          // attendance list: every 5 s
-  cleanups.push(() => { clearInterval(fast); clearInterval(slow); });
+  }, 3000);
+  const slow = setInterval(load, 10000);         // attendance list back-up: every 10 s
+  cleanups.push(() => { clearInterval(fast); clearInterval(slow); listTimers.forEach(clearTimeout); });
 }
 
 // ---------------------------------------------------------------- admin

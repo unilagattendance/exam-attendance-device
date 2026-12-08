@@ -14,6 +14,7 @@ connector) to rebuild the database in a new project.
 | `..._profile_email.sql` | Staff email on profiles (for approving accounts) |
 | `..._phone_control.sql` | Phone-only control: `device_commands`, `device_events`, `devices.state`, and the device functions below |
 | `..._device_wifi.sql` | `device_wifi`: Wi-Fi networks per device, managed in the app (passwords write-only); `device_poll` returns `wifi_rev`; `device_get_wifi` |
+| `..._realtime.sql` | Realtime for `device_events` and `device_commands` (the app sees scans and command results instantly); `device_ack_command` can carry the device's new state |
 
 ## Tables
 
@@ -75,6 +76,6 @@ turn off "Allow new users to sign up" once your staff accounts exist.
 | `device_next_enroll_job` | `{"p_token"}` | Next enroll request, or `null` |
 | `device_finish_enroll_job` | `{"p_token","p_job_id","p_template"}` or `"p_error"` | `"done"` / `"failed"` |
 | `device_poll` | `{"p_token","p_state"}` | New commands, `enroll_pending`, server time; saves the device's state; expires commands older than 10 min |
-| `device_ack_command` | `{"p_token","p_command_id","p_ok","p_result"}` | — |
+| `device_ack_command` | `{"p_token","p_command_id","p_ok","p_result","p_state"?}` | — (optional `p_state` also updates `devices.state`) |
 | `device_report_events` | `{"p_token","p_events":[{kind,title,detail,matric,session_id,job_id,device_time}]}` | number stored (max 50 per call) |
 | `device_get_wifi` | `{"p_token"}` | `{rev, networks:[{ssid,password}]}` newest first (called when `device_poll`'s `wifi_rev` changes) |

@@ -33,6 +33,9 @@ http://localhost:8080.
   live (what the device's screen used to show) with the student's photo; the
   attendance list refreshes every 5 s; **Download CSV** opens in Excel.
 - **Courses**: list (admins add/delete).
+- **Live updates**: scans, capture steps and command results arrive through
+  Supabase Realtime (no waiting for the next check); each page still checks
+  every few seconds as a back-up.
 - **Home** shows each device's status (ready / taking attendance / offline, and
   its Wi-Fi), refreshed every 5 s.
 - **Devices**: add/change/remove the Wi-Fi networks each device uses (any

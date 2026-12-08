@@ -185,6 +185,7 @@ def idle_loop(b, cloud):
     print("Waiting for the web app (capture requests and 'Start on device').")
     next_clock = 0
     failed = 0
+    active_until = time.ticks_add(time.ticks_ms(), config.POLL_FAST_FOR_S * 1000)
     while True:
         if not cloud.connected() and not cloud.connect(timeout_s=10):
             failed += 1
@@ -210,6 +211,8 @@ def idle_loop(b, cloud):
                 clock.set_rtc(clock.parse(st[:10], st[11:16]) + int(st[17:19]))
             except Exception:
                 pass
+        if reply.get("commands") or reply.get("enroll_pending"):
+            active_until = time.ticks_add(time.ticks_ms(), config.POLL_FAST_FOR_S * 1000)
         for cmd in reply.get("commands", []):
             c = cmd.get("command")
             if c == "start_session" and cmd.get("session_id"):
@@ -231,7 +234,10 @@ def idle_loop(b, cloud):
             if job:
                 handle_job(b, cloud, job)
                 continue
-        time.sleep(config.POLL_EVERY_S)
+        # Check every second while staff are using it; less often when it
+        # has been left waiting (saves mobile data on the hotspot).
+        fast = time.ticks_diff(active_until, time.ticks_ms()) > 0
+        time.sleep(config.POLL_EVERY_S if fast else config.POLL_IDLE_S)
 
 
 # ---------------------------------------------------------------- start

@@ -243,7 +243,8 @@ class App:
         for cmd in reply.get("commands", []):
             ok, result, act = self.handle_command(cmd)
             try:
-                self.cloud.ack(cmd["id"], ok, result)
+                # Send the new state with the result (not when leaving the session).
+                self.cloud.ack(cmd["id"], ok, result, None if act else self.state())
             except Exception as e:
                 print("Could not confirm command:", e)
             if act:

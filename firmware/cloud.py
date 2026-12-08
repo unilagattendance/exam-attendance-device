@@ -133,6 +133,13 @@ class Cloud:
         self.url = config.SUPABASE_URL.rstrip("/") + "/rest/v1/rpc/"
         self.host = config.SUPABASE_URL.split("//", 1)[-1].split("/", 1)[0]
         self.headers = {"apikey": config.SUPABASE_KEY, "Content-Type": "application/json"}
+        self.path = "/" + self.url.split("//", 1)[-1].split("/", 1)[1]
+        try:
+            from keepalive import KeepAlive
+            self.ka = KeepAlive(self.host)      # one connection, reused for every call
+            self.ka_fails = 0
+        except ImportError:
+            self.ka = None                      # keepalive.py not copied: one connection per call
         self.wlan = None
         self.device_name = None
         self.last_sync = None   # epoch of the last successful upload
@@ -145,6 +152,7 @@ class Cloud:
         """Join the first reachable network from wifi_config. Returns True/False."""
         if self.connected():
             return True
+        self.close()                # the old connection died with the Wi-Fi
         import network
         self.wlan = network.WLAN(network.STA_IF)
         self.wlan.active(True)
@@ -220,14 +228,43 @@ class Cloud:
         return False
 
     # ---- calls -----------------------------------------------------------
+    def close(self):
+        """Drop the open server connection (e.g. before Wi-Fi changes)."""
+        if self.ka:
+            self.ka.close()
+
+    def _post(self, fn, data):
+        if self.ka:
+            try:
+                out = self.ka.post(self.path + fn, data, self.headers)
+                self.ka_fails = 0
+                return out
+            except Exception as e:
+                ka_error = e
+            # Try the old way (a new connection for this call). If it works
+            # where the kept-open connection keeps failing (e.g. an older
+            # MicroPython), switch to the old way for good.
+            r = requests.post(self.url + fn, headers=self.headers, data=data)
+            self.ka_fails += 1
+            if self.ka_fails >= 3:
+                self.log("Fast connection not working (%s); using one connection per call." % ka_error)
+                self.ka.close()
+                self.ka = None
+        else:
+            r = requests.post(self.url + fn, headers=self.headers, data=data)
+        try:
+            return r.status_code, r.text
+        finally:
+            r.close()
+
     def rpc(self, fn, **params):
         body = {"p_token": self.token}
         for k, v in params.items():
             body["p_" + k] = v
-        r = None
+        data = json.dumps(body)
         for attempt in range(3):
             try:
-                r = requests.post(self.url + fn, headers=self.headers, data=json.dumps(body))
+                status, text = self._post(fn, data)
                 break
             except Exception as e:
                 code = e.args[0] if getattr(e, "args", None) else None
@@ -237,11 +274,7 @@ class Cloud:
                     err = "network error: %s" % e
                 if attempt == 2:
                     raise CloudError(err)
-                time.sleep_ms(1500)
-        try:
-            status, text = r.status_code, r.text
-        finally:
-            r.close()
+                time.sleep_ms(1000)
         if status >= 300:
             try:
                 msg = json.loads(text).get("message", text)
@@ -392,8 +425,11 @@ class Cloud:
                 self.log("Could not fetch the Wi-Fi list:", e)
         return reply
 
-    def ack(self, command_id, ok, result=None):
-        return self.rpc("device_ack_command", command_id=command_id, ok=bool(ok), result=result)
+    def ack(self, command_id, ok, result=None, state=None):
+        """Report a command's result; with state, the app's controls update at once."""
+        if state is None:
+            return self.rpc("device_ack_command", command_id=command_id, ok=bool(ok), result=result)
+        return self.rpc("device_ack_command", command_id=command_id, ok=bool(ok), result=result, state=state)
 
     def report_events(self, events):
         """Send what the device's screen used to show (scan results, steps)."""

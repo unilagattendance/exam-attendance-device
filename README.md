@@ -18,6 +18,7 @@ firmware/            copy ALL of these onto the Pico
   attendance.py      attendance rules on the device; reports each scan to the app
   session.py         sign-in/out rules + power-cut-safe log
   cloud.py           Wi-Fi + calls to the database's device functions
+  keepalive.py       keeps one secure connection to the server open (fast calls)
   setup_portal.py    the device's own Wi-Fi set-up page (when no network works)
   as608.py           fingerprint sensor driver
   board.py, config.py  hardware set-up (pins, LEDs, buzzer)
@@ -95,6 +96,12 @@ colours are not standard — follow the labels on the sensor's board.
 | Someone must leave early | **Allow one early sign-out**, then they scan |
 | Finish | **End session** (no more scans), then **Stop device** |
 | Report | **Download CSV (Excel)** |
+
+**Speed:** the device keeps one secure connection to the server open, so each
+message takes a fraction of a second, and checks for commands every second
+(every 3 s after 10 idle minutes, to save hotspot data). The web app is told
+of each scan and command result the moment it happens (Supabase Realtime,
+included in the free plan), so results appear on the phone in about a second.
 
 If the Wi-Fi drops during an exam, the device keeps working and keeps every
 record; the app catches up when the signal returns. After a power cut the
