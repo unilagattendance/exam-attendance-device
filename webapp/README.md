@@ -33,6 +33,11 @@ http://localhost:8080.
   live (what the device's screen used to show) with the student's photo; the
   attendance list refreshes every 5 s; **Download CSV** opens in Excel.
 - **Courses**: list (admins add/delete).
+- **Home** shows each device's status (ready / taking attendance / offline, and
+  its Wi-Fi), refreshed every 5 s.
+- **Devices**: add/change/remove the Wi-Fi networks each device uses (any
+  staff); passwords are write-only. Also explains the device's own set-up
+  Wi-Fi for when it cannot connect anywhere.
 - **Admin**: approve staff (pending → invigilator/admin); register devices
   (the token is shown once) and enable/disable them.
 

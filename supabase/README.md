@@ -13,6 +13,7 @@ connector) to rebuild the database in a new project.
 | `..._tighten.sql` | Advisor fixes: device functions for devices only, indexes |
 | `..._profile_email.sql` | Staff email on profiles (for approving accounts) |
 | `..._phone_control.sql` | Phone-only control: `device_commands`, `device_events`, `devices.state`, and the device functions below |
+| `..._device_wifi.sql` | `device_wifi`: Wi-Fi networks per device, managed in the app (passwords write-only); `device_poll` returns `wifi_rev`; `device_get_wifi` |
 
 ## Tables
 
@@ -53,7 +54,8 @@ where id = (select id from auth.users where email = 'you@example.com');
 
 **Register a device** (as an admin, from the app or SQL Editor while logged in):
 `select admin_create_device('Device 1');` returns the device token **once**.
-Put it in the Pico's `wifi_config.py`; it is never shown again.
+Enter it on the device's set-up page (http://192.168.4.1 on the
+`UNILAG-Attendance-Setup` Wi-Fi) or in `wifi_config.py`; it is never shown again.
 
 **Recommended dashboard settings:** Authentication → Sign In / Providers →
 turn off "Allow new users to sign up" once your staff accounts exist.
@@ -75,3 +77,4 @@ turn off "Allow new users to sign up" once your staff accounts exist.
 | `device_poll` | `{"p_token","p_state"}` | New commands, `enroll_pending`, server time; saves the device's state; expires commands older than 10 min |
 | `device_ack_command` | `{"p_token","p_command_id","p_ok","p_result"}` | — |
 | `device_report_events` | `{"p_token","p_events":[{kind,title,detail,matric,session_id,job_id,device_time}]}` | number stored (max 50 per call) |
+| `device_get_wifi` | `{"p_token"}` | `{rev, networks:[{ssid,password}]}` newest first (called when `device_poll`'s `wifi_rev` changes) |

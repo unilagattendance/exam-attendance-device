@@ -66,6 +66,7 @@ class Server:
         self.finished = {}
         self.fail_next = 0
         self.commands, self.acks, self.events, self.state = [], [], [], None
+        self.wifi, self.wifi_rev = [], "none"
 
     def templates(self):
         rows = []
@@ -104,7 +105,9 @@ class Server:
             if b.get("p_state") is not None:
                 self.state = b["p_state"]
             cmds, self.commands = self.commands, []
-            return 200, {"commands": cmds, "enroll_pending": bool(self.jobs), "server_time": "2026-11-27 09:20:00"}
+            return 200, {"commands": cmds, "enroll_pending": bool(self.jobs), "wifi_rev": self.wifi_rev, "server_time": "2026-11-27 09:20:00"}
+        if fn == "device_get_wifi":
+            return 200, {"rev": self.wifi_rev, "networks": self.wifi}
         if fn == "device_ack_command":
             self.acks.append((b["p_command_id"], b["p_ok"], b.get("p_result"))); return 200, None
         if fn == "device_report_events":
@@ -338,6 +341,40 @@ check("start_session downloads and reports", ok and msg.startswith("3 students, 
 check("loading progress shown in the app", any(e["title"] == "LOADING SESSION" and "Fingerprints" in e["detail"] for e in SERVER.events))
 device_agent.save_state("idle")
 check("idle state reports sensor count", device_agent.idle_state(fb)["fingerprints_on_sensor"] >= 3)
+
+# ---- Wi-Fi from the web app --------------------------------------------------------------------
+SERVER.wifi = [{"ssid": "LT1 Hotspot", "password": "lt1-pass-123"}, {"ssid": "Dept Office", "password": "office-pass-9"}]
+SERVER.wifi_rev = "rev-2"
+c.poll({"mode": "idle"})
+check("app's networks fetched when they change", c.wifi_rev == "rev-2" and C.load_wifi_store()["app"][0] == ["LT1 Hotspot", "lt1-pass-123"])
+n_calls = SERVER.calls.count("device_get_wifi")
+c.poll({"mode": "idle"})
+check("not fetched again when unchanged", SERVER.calls.count("device_get_wifi") == n_calls)
+check("known networks include app + wifi_config", c.known_ssids() == ["LT1 Hotspot", "Dept Office", "Hotspot"])
+C.add_local_network("Venue B", "venue-b-pass")
+check("network from the set-up page tried first", c.known_ssids()[0] == "Venue B")
+c.wlan.up = False
+del c.connect                                    # use the real connect again
+check("connect uses the list and remembers the network", c.connect() and c.ssid == "Venue B" and C.load_wifi_store()["last_ok"] == "Venue B")
+check("device state reports its Wi-Fi", device_agent.idle_state(fb, c)["wifi"] == "Venue B" and "LT1 Hotspot" in device_agent.idle_state(fb, c)["networks"])
+
+# ---- the set-up page (no networking needed) ------------------------------------------------------
+import setup_portal as P
+check("form decoding", P.parse_form("ssid=My+Hotspot%21&password=p%40ss+word1") == {"ssid": "My Hotspot!", "password": "p@ss word1"})
+st_, html, saved = P.handle("GET / HTTP/1.1\r\nHost: 192.168.4.1\r\n\r\n", ["LT1 Hotspot"], False)
+check("set-up page shows the form and known networks", "Save and connect" in html and "LT1 Hotspot" in html and saved is None)
+st_, html, saved = P.handle("POST /save HTTP/1.1\r\nContent-Length: 30\r\n\r\nssid=Hall+C&password=short", [], False)
+check("short password refused", saved is None and "8 to 63" in html)
+st_, html, saved = P.handle("POST /save HTTP/1.1\r\n\r\nssid=Hall+C&password=long-enough-1", [], True)
+check("new device must give a token", saved is None and "token" in html)
+st_, html, saved = P.handle("POST /save HTTP/1.1\r\n\r\nssid=Hall+C&password=long-enough-1&token=abc123", [], True)
+check("valid form saved", saved == {"ssid": "Hall C", "password": "long-enough-1", "token": "abc123"} and "restart" in html)
+check("page escapes network names", "&lt;b&gt;" in P.render_page(["<b>x"]))
+C.save_token("tok-from-page")
+check("token from the set-up page is used", C.load_token() == TOKEN)   # wifi_config's token still wins when set
+sys.modules["wifi_config"].DEVICE_TOKEN = ""
+check("token from the set-up page when wifi_config has none", C.load_token() == "tok-from-page")
+sys.modules["wifi_config"].DEVICE_TOKEN = TOKEN
 
 print("\n{} failure(s)".format(failed))
 sys.exit(1 if failed else 0)

@@ -18,13 +18,14 @@ firmware/            copy ALL of these onto the Pico
   attendance.py      attendance rules on the device; reports each scan to the app
   session.py         sign-in/out rules + power-cut-safe log
   cloud.py           Wi-Fi + calls to the database's device functions
+  setup_portal.py    the device's own Wi-Fi set-up page (when no network works)
   as608.py           fingerprint sensor driver
   board.py, config.py  hardware set-up (pins, LEDs, buzzer)
   clock.py, names.py time helpers; "ADEYEMI T.O." name formatting
   hwtest.py, fp_demo.py   bench tests (wiring check, sensor menu)
   enroll_local.py    offline bench testing only (not needed in use)
   ssd1306.py         OLED driver (unused: no screen fitted)
-  wifi_config_example.py  copy to wifi_config.py: Wi-Fi networks + device token
+  wifi_config_example.py  optional: Wi-Fi networks + token in a file instead
 tests/               PC tests, no hardware needed
 docs/                user guide (PDF), circuit diagram
 ```
@@ -59,17 +60,32 @@ colours are not standard — follow the labels on the sensor's board.
    right-click → *Upload to /*). Delete any old `menu.py` from the Pico.
 3. Run `hwtest.py` to check the LEDs, buzzer and sensor.
 4. In the web app: **Admin → Devices → Register**. Copy the token (shown once).
-5. On the Pico, create **`wifi_config.py`** from `wifi_config_example.py`:
-   your Wi-Fi (2.4 GHz; a phone hotspot works) and `DEVICE_TOKEN`. This file
-   never goes to GitHub.
-6. Run `main.py` (or just power the Pico from a power bank: it starts by
-   itself). Thonny shows `Linked as '<device name>'`. The device now appears
-   as **ready** in the web app.
+5. Power the Pico (or run `main.py` in Thonny). With no token yet it opens
+   its own Wi-Fi **UNILAG-Attendance-Setup** (password `unilag2026`, red
+   light blinking). Join it from a phone, open **http://192.168.4.1**, enter
+   the hotspot/Wi-Fi name and password and paste the token. The device
+   restarts, connects and appears as **ready** on the web app's Home page.
+   (Alternatively, put the token and networks in `wifi_config.py`, from
+   `wifi_config_example.py`; that file never goes to GitHub.)
+
+## Wi-Fi (no code needed)
+
+- **Devices page** in the web app: add, change or remove the networks a device
+  may use. An online device receives the change within seconds; passwords are
+  write-only in the app (only the device, with its token, can read them).
+- The device tries all known networks, last-working first (saved in
+  `wifi_networks.json` on the Pico).
+- If none works for about a minute, it opens the set-up Wi-Fi above for 10
+  minutes, then tries the known networks again. Name/password are
+  `SETUP_AP_SSID` / `SETUP_AP_PASSWORD` in `config.py`.
+- The Home page shows each device: **ready**, **taking attendance** or
+  **offline**, and which Wi-Fi it is on.
 
 ## Using it (all from the web app)
 
 | Task | In the web app |
 |---|---|
+| Check the device / change its Wi-Fi | Home (status) · Devices (Wi-Fi) |
 | Register a student | Students → + Add (details, photo, courses, consent) |
 | Capture a fingerprint | Student page → Capture fingerprint; the steps appear on the phone |
 | Schedule an exam/lecture | Sessions → + Schedule |

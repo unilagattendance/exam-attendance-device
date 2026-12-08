@@ -39,6 +39,7 @@
   .pill { display: inline-block; padding: 0.3mm 2.2mm; border-radius: 9mm; font-size: 8.5pt; font-weight: 700; white-space: nowrap; }
   .p-green { background: var(--green-l); color: var(--green); } .p-red { background: var(--red-l); color: var(--red); }
   .p-amber { background: var(--amber-l); color: var(--amber); } .p-blue { background: var(--blue-l); color: var(--blue); }
+  .p-grey { background: #eef0f3; color: #6b7280; }
   .btn { display: inline-block; padding: 0.4mm 2.4mm; border: 1.2px solid var(--blue); border-radius: 1.6mm; color: var(--blue); font-weight: 600; font-size: 9pt; white-space: nowrap; }
   .btn.solid { background: var(--blue); color: #fff; } .btn.danger { border-color: var(--red); color: var(--red); }
   .menu { font-weight: 600; }
@@ -93,7 +94,7 @@
     <li>How the system works</li>
     <li>Who can do what</li>
     <li>Signing in</li>
-    <li>First-time set-up (administrators)</li>
+    <li>First-time set-up; device status and Wi-Fi</li>
     <li>Registering a student</li>
     <li>Capturing fingerprints</li>
     <li>Scheduling an exam or lecture</li>
@@ -118,7 +119,7 @@
   <ul>
     <li>A phone or laptop with internet, and a staff account (see section 3).</li>
     <li>The fingerprint device, powered by a USB power bank or charger.</li>
-    <li>Wi-Fi for the device — a phone's mobile hotspot works. The device is set up once with the network name and password by the technical team.</li>
+    <li>Wi-Fi for the device — a phone's mobile hotspot works (2.4 GHz, with mobile data). Network names and passwords are entered in the web app on the <span class="menu">Devices</span> page (section 4.4); no code or laptop is needed.</li>
   </ul>
 </div>
 
@@ -179,13 +180,46 @@
     <div>
       <ol class="steps">
         <li>In <span class="menu">Admin</span> → <b>Devices</b>, type a name such as <i>Biometric Device 1 (LT1)</i> and tap <span class="btn solid">Register</span>.</li>
-        <li>A secret <b>device token</b> appears <b>once</b>. Copy it and give it privately to the technical team, who install it on the device with the Wi-Fi details.</li>
+        <li>A secret <b>device token</b> appears <b>once</b>. Copy it and give it privately to the technical team, who install it on the device once. (It can also be typed on the device's own set-up page, section 4.4.)</li>
         <li>Switch the device on. Within a few seconds it shows <b>online · ready</b> in the device list.</li>
       </ol>
       <div class="warn"><b>Keep the token private</b>Anyone with it could pretend to be the device. If it is lost, register the device again and tap <span class="btn">Disable</span> on the old entry, so the old token stops working at once.</div>
       <p>The device list always shows each device's state: <b>ready</b>, <b>taking attendance</b> (with the course), or <b>offline</b> with the time it was last seen.</p>
     </div>
     <div><img class="phone" src="img/11_admin.png" alt="Admin screen with staff and devices"><div class="caption">Admin: staff roles and devices</div></div>
+  </div>
+</div>
+
+<div class="section">
+  <h3 style="margin-top:0">4.4 Device status and Wi-Fi (any staff member)</h3>
+  <p>The <span class="menu">Home</span> page shows every device with its status, refreshed every few seconds: <span class="pill p-blue">ready</span>, <span class="pill p-green">taking attendance</span> (with an <span class="btn">Open session</span> link), or <span class="pill p-grey">offline</span> with the time it was last seen. It also shows which Wi-Fi the device is using.</p>
+  <h3>Changing the Wi-Fi or hotspot</h3>
+  <div class="split">
+    <div>
+      <ol class="steps">
+        <li>Open <span class="menu">Devices</span> (or <i>Devices and Wi-Fi</i> on the Home page).</li>
+        <li>Under <b>Add or change a network</b>, type the Wi-Fi or hotspot <b>name</b> exactly as it appears on a phone, and its <b>password</b> (8 or more characters; leave empty for an open network).</li>
+        <li>Tap <span class="btn solid">Save network</span>. If the device is online it receives the network within a few seconds; otherwise the next time it comes online.</li>
+        <li>To change a password, save the same name again with the new password. Tap <span class="btn">Remove</span> to delete a network.</li>
+      </ol>
+      <p>The device tries every network it knows and uses whichever is available, starting with the last one that worked. So add the new venue's hotspot <b>before</b> switching off the old one.</p>
+      <div class="note"><b>Passwords are write-only</b>Saved passwords cannot be viewed again in the app — only the device can read them.</div>
+    </div>
+    <div><img class="phone" src="img/13_wifi_form.png" alt="Devices page: Wi-Fi networks and the add form"><div class="caption">Devices: the device's networks and the add form</div></div>
+  </div>
+  <h3>When the device cannot connect anywhere</h3>
+  <div class="split">
+    <div>
+      <p>If the device cannot reach any network it knows (for example at a new venue whose hotspot was not added in advance), after about a minute it opens its <b>own</b> Wi-Fi so that a network can be given to it from any phone. Its red light blinks while it waits.</p>
+      <ol class="steps">
+        <li>On a phone, join the Wi-Fi <b>UNILAG-Attendance-Setup</b> (password <b>unilag2026</b>).</li>
+        <li>Open the browser and go to <b>192.168.4.1</b>.</li>
+        <li>Type the hotspot or Wi-Fi name and password and tap <span class="btn solid">Save and connect</span>.</li>
+        <li>Reconnect the phone to its normal network. The device restarts and shows as <span class="pill p-blue">ready</span> in the app within a minute.</li>
+      </ol>
+      <p class="small muted">If nobody uses the set-up page, the device goes back to trying its known networks after 10 minutes, and repeats. A network saved here also appears on the device's list in the app.</p>
+    </div>
+    <div><img class="phone" src="img/14_setup_page.png" alt="The device's own Wi-Fi set-up page"><div class="caption">The device's own set-up page (192.168.4.1)</div></div>
   </div>
 </div>
 
@@ -263,7 +297,7 @@
   <h2>8. On the day: taking attendance</h2>
   <h3 style="margin-top:0">Before the students arrive</h3>
   <ol class="steps">
-    <li>Switch on the device and its Wi-Fi hotspot. Place the device where students can reach it one at a time.</li>
+    <li>Switch on the device and its Wi-Fi hotspot (one saved on the <span class="menu">Devices</span> page). Place the device where students can reach it one at a time. The <span class="menu">Home</span> page shows it as <span class="pill p-blue">ready</span> within a minute.</li>
     <li>On your phone, open the session (<span class="menu">Home</span> or <span class="menu">Sessions</span>). The <b>Fingerprint device</b> panel should say <span class="pill p-blue">ready</span>.</li>
     <li>Tap <span class="btn solid">Start on device</span>. The device downloads the session's student list and fingerprints (a few seconds; progress shows on the phone) and starts taking attendance. The panel changes to <span class="pill p-green">taking attendance</span>.</li>
   </ol>
@@ -352,7 +386,8 @@
     <tr><th style="width:36%">Problem</th><th>Solution</th></tr>
     <tr><td>"Waiting for approval" after signing in</td><td>An administrator must set your role in <span class="menu">Admin</span>.</td></tr>
     <tr><td>Wrong email or password</td><td>Check the spelling, or use <i>Forgot password?</i> on the sign-in screen.</td></tr>
-    <tr><td>Device shows offline</td><td>Power it on; check the hotspot is on with mobile data and uses the network the device was set up with (2.4 GHz).</td></tr>
+    <tr><td>Device shows offline</td><td>Power it on; check the hotspot is on, has mobile data and is 2.4 GHz, and that its name and password are listed on the <span class="menu">Devices</span> page. If the device's red light is blinking, it is waiting on its set-up Wi-Fi (section 4.4).</td></tr>
+    <tr><td>New venue or new hotspot</td><td>Add it on the <span class="menu">Devices</span> page while the device is still online on the old network. If it is already offline, use the device's set-up Wi-Fi (section 4.4).</td></tr>
     <tr><td>Capture fingerprint: "did not respond within 2 minutes"</td><td>The device is off, offline, or taking attendance. Stop the session on the device first, then try again.</td></tr>
     <tr><td>"The two scans did not match"</td><td>Use the same finger both times, placed the same way.</td></tr>
     <tr><td>"This finger is already registered"</td><td>That finger is already stored for a student (possibly someone else). Check the student list before trying again.</td></tr>
@@ -390,6 +425,8 @@
     <tr><td>Get the report</td><td>Session page → <span class="btn">Download CSV (Excel)</span></td></tr>
     <tr><td>Approve a new staff member</td><td><span class="menu">Admin</span> → change role from pending (admins)</td></tr>
     <tr><td>Register a device</td><td><span class="menu">Admin</span> → Devices → Register; keep the token private (admins)</td></tr>
+    <tr><td>Check the device is ready</td><td><span class="menu">Home</span> → <i>Fingerprint devices</i>: <span class="pill p-blue">ready</span> / <span class="pill p-green">taking attendance</span> / <span class="pill p-grey">offline</span></td></tr>
+    <tr><td>Change the device's Wi-Fi / hotspot</td><td><span class="menu">Devices</span> → name + password → <span class="btn solid">Save network</span>. Offline? Join <b>UNILAG-Attendance-Setup</b> (unilag2026) → 192.168.4.1</td></tr>
   </table>
   <h3>Lights and beeps</h3>
   <table>

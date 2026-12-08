@@ -10,6 +10,8 @@
 #
 # The device remembers a running session in device_state.json, so after a
 # power cut it goes straight back to taking attendance, even with no Wi-Fi.
+# Wi-Fi networks come from the web app (Devices page) or, when no known
+# network is reachable, from the device's own set-up page (setup_portal.py).
 # The LEDs and buzzer (optional) show the student each result.
 
 import json
@@ -158,8 +160,14 @@ def run_attendance(b, cloud):
 
 
 # ---------------------------------------------------------------- idle
-def idle_state(b):
+def wifi_state(cloud):
+    return {"wifi": cloud.ssid, "networks": cloud.known_ssids()}
+
+
+def idle_state(b, cloud=None):
     st = {"mode": "idle", "clock": clock.stamp(clock.now()) if clock.is_set() else None}
+    if cloud:
+        st.update(wifi_state(cloud))
     try:
         st["fingerprints_on_sensor"] = b.fp.template_count()
     except Exception:
@@ -176,13 +184,21 @@ def idle_loop(b, cloud):
     """Wait for the app. Returns ('switch', session_id) to start a session."""
     print("Waiting for the web app (capture requests and 'Start on device').")
     next_clock = 0
+    failed = 0
     while True:
         if not cloud.connected() and not cloud.connect(timeout_s=10):
+            failed += 1
             b.signal_warn()
-            time.sleep(10)
+            if failed >= config.SETUP_AFTER_FAILED_TRIES:
+                import setup_portal
+                setup_portal.run(b, "no known Wi-Fi network reachable")
+                failed = 0
+            else:
+                time.sleep(10)
             continue
+        failed = 0
         try:
-            reply = cloud.poll(idle_state(b))
+            reply = cloud.poll(idle_state(b, cloud))
         except CloudError as e:
             print("Server check failed:", e)
             time.sleep(5)
@@ -226,13 +242,14 @@ def main():
         print("Sensor error:", b.errors.get("sensor"), "- check the wiring; retrying in 10 s")
         b.signal_error()
         time.sleep(10)
-    try:
-        cloud = Cloud()
-    except CloudError as e:
-        print("Cannot start:", e)
-        while True:                       # nothing works without the token: flash red
-            b.signal_error()
-            time.sleep(3)
+    while True:
+        try:
+            cloud = Cloud()
+            break
+        except CloudError as e:           # no token yet: the set-up page asks for it
+            print("Cannot start:", e)
+            import setup_portal
+            setup_portal.run(b, "device token not set")
     if cloud.connect():
         try:
             cloud.sync_clock()

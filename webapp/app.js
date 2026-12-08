@@ -163,6 +163,7 @@ const routes = [
   [/^#\/sessions\/new$/, viewSessionForm],
   [/^#\/sessions\/([\w-]+)$/, viewSession],
   [/^#\/admin$/, viewAdmin],
+  [/^#\/devices$/, viewDevices],
 ];
 
 async function route() {
@@ -188,7 +189,7 @@ async function route() {
 function drawNav() {
   const top = document.getElementById("topbar");
   top.hidden = false;
-  const items = [["#/", "Home"], ["#/students", "Students"], ["#/sessions", "Sessions"], ["#/courses", "Courses"]];
+  const items = [["#/", "Home"], ["#/students", "Students"], ["#/sessions", "Sessions"], ["#/courses", "Courses"], ["#/devices", "Devices"]];
   if (isAdmin()) items.push(["#/admin", "Admin"]);
   const here = location.hash || "#/";
   document.getElementById("nav").replaceChildren(
@@ -278,14 +279,128 @@ async function viewHome() {
     .gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()).order("starts_at");
   if (error) throw error;
   const name = state.profile.full_name || state.profile.email || "";
+  const deviceBox = h("div", { class: "card" }, h("p", { class: "muted small" }, "Checking devices…"));
   show(
     h("h1", {}, `Welcome${name ? ", " + name : ""}`),
     h("div", { class: "actions" },
       h("a", { class: "btn", href: "#/students/new" }, "+ Register student"),
       h("a", { class: "btn secondary", href: "#/sessions/new" }, "+ Schedule session")),
+    h("h2", {}, "Fingerprint devices"),
+    deviceBox,
     h("h2", {}, "Today and the next 7 days"),
     sessions.length ? h("div", { class: "card" }, sessionList(sessions)) : h("p", { class: "muted" }, "No sessions scheduled. Tap “Schedule session” to add one."),
   );
+  const refresh = async () => {
+    const { data } = await sb.from("devices").select("id, name, active, last_seen_at, state").eq("active", true).order("name");
+    if (!data) return;
+    setKids(deviceBox,
+      data.length ? h("ul", { class: "list" }, data.map((d) => h("li", {},
+        deviceBadge(d),
+        h("div", { class: "grow" }, h("div", { class: "title" }, d.name), h("div", { class: "small muted" }, deviceLine(d),
+          isOnline(d) && d.state?.wifi ? " · Wi-Fi: " + d.state.wifi : "")),
+        isOnline(d) && d.state?.mode === "attendance" && d.state?.session_id
+          ? h("a", { class: "btn small secondary", href: `#/sessions/${d.state.session_id}` }, "Open session") : null)))
+        : h("p", { class: "muted small" }, isAdmin() ? "No devices yet. Register one under Admin." : "No devices registered yet."),
+      h("div", { class: "actions", style: "margin-top:0.4rem" }, h("a", { class: "btn small secondary", href: "#/devices" }, "Devices and Wi-Fi")));
+  };
+  await refresh();
+  const timer = setInterval(refresh, 5000);
+  cleanups.push(() => clearInterval(timer));
+}
+
+function deviceBadge(d) {
+  const st = d.state || {};
+  if (!isOnline(d)) return h("span", { class: "badge grey" }, "offline");
+  if (st.mode === "attendance") return h("span", { class: "badge green" }, "taking attendance");
+  return h("span", { class: "badge" }, "ready");
+}
+
+// ---------------------------------------------------------------- devices + Wi-Fi
+const SETUP_WIFI = { ssid: "UNILAG-Attendance-Setup", password: "unilag2026", address: "192.168.4.1" };
+
+async function viewDevices() {
+  const [{ data: devices, error }, { data: nets, error: e2 }] = await Promise.all([
+    sb.from("devices").select("id, name, active, last_seen_at, state").order("name"),
+    sb.from("device_wifi").select("id, device_id, ssid, created_at").order("created_at", { ascending: false }),
+  ]);
+  if (error) throw error;
+  if (e2) throw e2;
+  if (!devices.length) {
+    return show(h("h1", {}, "Devices"), h("div", { class: "notice warn" }, isAdmin() ? "No devices yet. Register one under Admin → Devices." : "No devices registered yet. Ask an administrator."));
+  }
+  const statusBoxes = {};
+  show(
+    h("h1", {}, "Devices"),
+    devices.map((d) => {
+      const status = h("div", {});
+      statusBoxes[d.id] = status;
+      const mine = nets.filter((n) => n.device_id === d.id);
+      const ssid = h("input", { name: "ssid", required: true, maxlength: 32, placeholder: "e.g. LT1 Hotspot", autocapitalize: "none", autocorrect: "off" });
+      const pw = h("input", { name: "password", type: "password", maxlength: 63, placeholder: "8 or more characters" });
+      const form = h("form", { onsubmit: async (e) => {
+        e.preventDefault();
+        const name = ssid.value.trim(), pass = pw.value;
+        if (!name) return toast("Enter the network name.", true);
+        if (pass && (pass.length < 8 || pass.length > 63)) return toast("Wi-Fi passwords are 8 to 63 characters.", true);
+        await busy(form.querySelector("button[type=submit]"), async () => {
+          await sb.from("device_wifi").delete().eq("device_id", d.id).eq("ssid", name);   // replace an old password
+          const { error } = await sb.from("device_wifi").insert({ device_id: d.id, ssid: name, password: pass });
+          if (error) throw error;
+          toast(isOnline(d) ? `Saved. ${d.name} picks it up within a few seconds.` : `Saved. ${d.name} picks it up next time it is online.`);
+          route();
+        });
+      } },
+        h("div", { class: "grid2" },
+          h("div", {}, h("label", {}, "Wi-Fi / hotspot name"), ssid),
+          h("div", {}, h("label", {}, "Password"), pw)),
+        h("label", { class: "check" }, h("input", { type: "checkbox", onchange: (e) => (pw.type = e.target.checked ? "text" : "password") }), "Show password"),
+        h("div", { class: "actions" }, h("button", { type: "submit" }, "Save network")));
+      return h("div", { class: "card" },
+        h("h2", { style: "margin-top:0" }, d.name),
+        status,
+        h("h2", {}, "Wi-Fi networks"),
+        h("p", { class: "small muted" }, "The device tries these networks (2.4 GHz only), and remembers the last one that worked. Passwords are stored securely and cannot be viewed again."),
+        mine.length ? h("ul", { class: "list" }, mine.map((n) => h("li", {},
+          h("div", { class: "grow" }, h("div", { class: "title" }, n.ssid), h("div", { class: "small muted" }, "Added " + fmtDateTime(n.created_at))),
+          h("button", { class: "danger small", onclick: async (e) => {
+            if (!confirm(`Remove the network “${n.ssid}” from ${d.name}?`)) return;
+            await busy(e.target, async () => {
+              const { error } = await sb.from("device_wifi").delete().eq("id", n.id);
+              if (error) throw error;
+              route();
+            });
+          } }, "Remove"))))
+          : h("p", { class: "muted small" }, "No networks saved in the app yet."),
+        h("h2", {}, "Add or change a network"),
+        form);
+    }),
+    h("div", { class: "card" },
+      h("h2", { style: "margin-top:0" }, "Device can't connect anywhere?"),
+      h("p", {}, "If a device cannot reach any network it knows (for example at a new venue), after about a minute it opens its own Wi-Fi so you can give it a network from any phone:"),
+      h("ol", {},
+        h("li", {}, `On your phone, join the Wi-Fi “${SETUP_WIFI.ssid}” (password: ${SETUP_WIFI.password}). The device's red light blinks in this mode.`),
+        h("li", {}, `Open the browser and go to ${SETUP_WIFI.address}`),
+        h("li", {}, "Enter the hotspot or Wi-Fi name and password, then tap Save and connect."),
+        h("li", {}, "Reconnect your phone to your normal network. The device restarts and shows as ready here within a minute.")),
+      isAdmin() ? h("p", { class: "small muted" }, "To register a new device, go to Admin → Devices.") : null),
+  );
+  const draw = (list) => list.forEach((d) => {
+    const box = statusBoxes[d.id];
+    if (!box) return;
+    const st = d.state || {};
+    setKids(box,
+      h("div", { class: "row wrap", style: "gap:0.5rem" }, deviceBadge(d), h("span", { class: "small muted" }, deviceLine(d))),
+      isOnline(d) ? h("div", { class: "small", style: "margin-top:0.4rem" },
+        h("div", {}, "Connected to: ", h("b", {}, st.wifi || "unknown")),
+        st.networks && st.networks.length ? h("div", { class: "muted" }, "Networks on the device: " + st.networks.join(", ")) : null) : null,
+      !d.active ? h("div", { class: "notice warn" }, "This device is disabled (Admin → Devices).") : null);
+  });
+  draw(devices);
+  const timer = setInterval(async () => {
+    const { data } = await sb.from("devices").select("id, name, active, last_seen_at, state").order("name");
+    if (data) draw(data);
+  }, 5000);
+  cleanups.push(() => clearInterval(timer));
 }
 
 function sessionList(sessions) {

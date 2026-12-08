@@ -148,6 +148,8 @@ class App:
               "pending_upload": self.cloud.pending(s.log_path) if self.cloud else 0,
               "clock": clock.stamp(clock.now())}
         st.update(self.counts())
+        if self.cloud:
+            st.update({"wifi": self.cloud.ssid, "networks": self.cloud.known_ssids()})
         return st
 
     def ensure_online(self, force=False):

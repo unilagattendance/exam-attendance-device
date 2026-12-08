@@ -56,3 +56,10 @@ SUPABASE_KEY = "sb_publishable_vo4RvDFmhhmqxsUVCq4PUg_6u0kRBeT"
 UPLOAD_EVERY_S = 20          # attendance upload interval while a session runs
 POLL_EVERY_S = 2             # how often the device checks for commands from the app
 ENROLL_POLL_S = 2            # how often enrollment mode asks for new requests
+
+# ---- Wi-Fi set-up page ---------------------------------------------------
+# If the device cannot reach any known network, it opens this Wi-Fi network
+# with a set-up page at http://192.168.4.1 (see setup_portal.py).
+SETUP_AP_SSID = "UNILAG-Attendance-Setup"
+SETUP_AP_PASSWORD = "unilag2026"   # at least 8 characters; print it on the device's label
+SETUP_AFTER_FAILED_TRIES = 3       # connection rounds to try before opening the set-up page

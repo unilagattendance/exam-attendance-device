@@ -50,21 +50,86 @@ def is_cloud_session(session_id):
     return all(c in "0123456789abcdefABCDEF" for c in "".join(parts))
 
 
-def _load_wifi_config():
+WIFI_FILE = "wifi_networks.json"     # networks from the web app and the setup page
+TOKEN_FILE = "device_token.json"     # token typed into the setup page
+
+
+def load_wifi_store():
+    try:
+        with open(WIFI_FILE) as f:
+            d = json.loads(f.read())
+    except Exception:
+        d = {}
+    d.setdefault("app", [])      # [[ssid, password], ...] from the web app
+    d.setdefault("local", [])    # from the device's setup page, newest first
+    d.setdefault("rev", None)
+    d.setdefault("last_ok", None)
+    return d
+
+
+def save_wifi_store(d):
+    with open(WIFI_FILE, "w") as f:
+        f.write(json.dumps(d))
+
+
+def add_local_network(ssid, password):
+    """Used by the setup page: remember a network typed in on the device."""
+    d = load_wifi_store()
+    d["local"] = [[ssid, password]] + [n for n in d["local"] if n[0] != ssid]
+    d["local"] = d["local"][:5]
+    d["last_ok"] = ssid
+    save_wifi_store(d)
+
+
+def save_token(token):
+    with open(TOKEN_FILE, "w") as f:
+        f.write(json.dumps({"token": token.strip()}))
+
+
+def load_token():
     try:
         import wifi_config
+        t = getattr(wifi_config, "DEVICE_TOKEN", "")
+        if t and "paste" not in t:
+            return t
     except ImportError:
-        raise CloudError("wifi_config.py is missing - copy wifi_config_example.py and fill it in")
-    token = getattr(wifi_config, "DEVICE_TOKEN", "")
-    if not token or "paste" in token:
-        raise CloudError("DEVICE_TOKEN is not set in wifi_config.py")
-    return getattr(wifi_config, "WIFI_NETWORKS", []), token
+        pass
+    try:
+        with open(TOKEN_FILE) as f:
+            return json.loads(f.read()).get("token") or ""
+    except Exception:
+        return ""
+
+
+def known_networks():
+    """All networks the device may use, most promising first:
+    the last one that worked, then the setup page's, the app's, wifi_config's."""
+    d = load_wifi_store()
+    nets = list(d["local"]) + list(d["app"])
+    try:
+        import wifi_config
+        nets += [list(n) for n in getattr(wifi_config, "WIFI_NETWORKS", [])]
+    except ImportError:
+        pass
+    seen, out = set(), []
+    for ssid, pw in nets:
+        if ssid and ssid not in seen and "MyPhoneHotspot" != ssid:
+            seen.add(ssid)
+            out.append((ssid, pw))
+    if d["last_ok"]:
+        out.sort(key=lambda n: 0 if n[0] == d["last_ok"] else 1)
+    return out
 
 
 class Cloud:
     def __init__(self, log=print):
         self.log = log
-        self.networks, self.token = _load_wifi_config()
+        self.token = load_token()
+        if not self.token:
+            raise CloudError("no device token - set it on the device's setup page or in wifi_config.py")
+        self.networks = known_networks()
+        self.ssid = None        # network currently in use
+        self.wifi_rev = load_wifi_store()["rev"]
         self.url = config.SUPABASE_URL.rstrip("/") + "/rest/v1/rpc/"
         self.host = config.SUPABASE_URL.split("//", 1)[-1].split("/", 1)[0]
         self.headers = {"apikey": config.SUPABASE_KEY, "Content-Type": "application/json"}
@@ -87,17 +152,43 @@ class Cloud:
             self.wlan.config(pm=0xa11140)   # Wi-Fi power saving off: keeps the link steady
         except Exception:
             pass
+        self.networks = known_networks()
+        if not self.networks:
+            self.log("Wi-Fi: no networks known yet - use the setup page")
+            return False
         for ssid, password in self.networks:
             self.log("Wi-Fi: connecting to", ssid)
             self.wlan.connect(ssid, password)
             for _ in range(timeout_s * 10):
                 if self.wlan.isconnected():
                     self.log("Wi-Fi: connected, IP", self.wlan.ifconfig()[0])
-                    return self._wait_for_internet()
+                    if self._wait_for_internet():
+                        self.ssid = ssid
+                        d = load_wifi_store()
+                        if d["last_ok"] != ssid:
+                            d["last_ok"] = ssid
+                            save_wifi_store(d)
+                        return True
+                    break
                 time.sleep_ms(100)
             self.wlan.disconnect()
         self.log("Wi-Fi: no network reachable")
         return False
+
+    def known_ssids(self):
+        return [n[0] for n in known_networks()]
+
+    def refresh_wifi(self):
+        """Fetch the network list saved in the web app (when it changed)."""
+        data = self.rpc("device_get_wifi") or {}
+        d = load_wifi_store()
+        d["app"] = [[n["ssid"], n["password"]] for n in data.get("networks", [])]
+        d["rev"] = data.get("rev")
+        save_wifi_store(d)
+        self.wifi_rev = d["rev"]
+        self.networks = known_networks()
+        self.log("Wi-Fi networks from the app:", ", ".join(n[0] for n in d["app"]) or "(none)")
+        return d["app"]
 
     def _dns_ok(self):
         import socket
@@ -292,7 +383,14 @@ class Cloud:
     def poll(self, state=None):
         """Report what the device is doing; returns {'commands': [...],
         'enroll_pending': bool, 'server_time': '...'}."""
-        return self.rpc("device_poll", state=state) or {}
+        reply = self.rpc("device_poll", state=state) or {}
+        rev = reply.get("wifi_rev")
+        if rev and rev != self.wifi_rev:
+            try:
+                self.refresh_wifi()
+            except Exception as e:
+                self.log("Could not fetch the Wi-Fi list:", e)
+        return reply
 
     def ack(self, command_id, ok, result=None):
         return self.rpc("device_ack_command", command_id=command_id, ok=bool(ok), result=result)
