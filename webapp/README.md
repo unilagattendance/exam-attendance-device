@@ -33,6 +33,9 @@ http://localhost:8080.
   live (what the device's screen used to show) with the student's photo; the
   attendance list refreshes every 5 s; **Download CSV** opens in Excel.
 - **Courses**: list (admins add/delete).
+- **Keep-alive**: `api/keep-alive.js` with the schedule in `vercel.json` runs a
+  tiny query three times a day (Vercel Cron Jobs, free), so Supabase never
+  pauses the Free plan project for inactivity. Test: open `/api/keep-alive`.
 - **Live updates**: scans, capture steps and command results arrive through
   Supabase Realtime (no waiting for the next check); each page still checks
   every few seconds as a back-up.

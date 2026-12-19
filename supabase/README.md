@@ -15,6 +15,7 @@ connector) to rebuild the database in a new project.
 | `..._phone_control.sql` | Phone-only control: `device_commands`, `device_events`, `devices.state`, and the device functions below |
 | `..._device_wifi.sql` | `device_wifi`: Wi-Fi networks per device, managed in the app (passwords write-only); `device_poll` returns `wifi_rev`; `device_get_wifi` |
 | `..._realtime.sql` | Realtime for `device_events` and `device_commands` (the app sees scans and command results instantly); `device_ack_command` can carry the device's new state |
+| `..._keep_alive.sql` | `keep_alive()`: a no-data query that the Vercel scheduled job calls so the Free plan project is not paused |
 
 ## Tables
 
